@@ -490,6 +490,24 @@ jobs:
             return 0
           }
 
+          # push 失败时不要替读者下结论。--force-with-lease 只有一种情况会报
+          # stale info：客户端连接时拿到的 tip 还是 lease 的期望值，但服务端在
+          # 更新 ref 前发现它又变了。remote rejected 则是客户端已经把更新发出去、
+          # 被服务端拒绝，此时分支并不一定产生了新提交。
+          push_failure_note() {
+            case "$1" in
+              *"stale info"*)
+                printf '`%s` 在本轮 fetch 之后又被推过，`--force-with-lease` 的期望 tip 已经对不上。' "$BRANCH"
+                ;;
+              *"[remote rejected]"*)
+                printf 'GitHub 在更新 ref 时拒绝了这次推送（日志里的 `remote rejected ... (failed)`），分支没有随之产生新提交；这是服务端侧的瞬时拒绝，不是有人改了分支。'
+                ;;
+              *)
+                printf '推送失败的具体错误见本轮日志；没有证据表明分支被改过。'
+                ;;
+            esac
+          }
+
           # 推上去了，之前挂在 <branch>: <pkg> 上的 issue 可以关了。
           close_issues() {
             local pkg="$1" comment="$2" n
@@ -906,8 +924,9 @@ jobs:
                 done
               } | git commit -q -F -
             fi
-            if git push --force-with-lease="refs/heads/$BRANCH:$lease_tip" \
-              "$FORK_URL" "HEAD:refs/heads/$BRANCH"; then
+            if push_out=$(git push --force-with-lease="refs/heads/$BRANCH:$lease_tip" \
+              "$FORK_URL" "HEAD:refs/heads/$BRANCH" 2>&1); then
+              if [ -n "$push_out" ]; then printf '%s\n' "$push_out"; fi
               echo "pushed $pkg: $old -> $new"
               lease_tip=$(git rev-parse HEAD)
               for m in "${group[@]}"; do
@@ -922,8 +941,9 @@ jobs:
                 done
               done
             else
-              echo "::warning::$BRANCH: 推送失败（分支刚被改过），这次跳过"
-              notify "$BRANCH: $pkg 推送被拒" "\`$pkg\` $old -> $new 验过了${others:+（同组还有 \`${others[*]}\`）}，但推不上去：\`$BRANCH\` 刚被改过（多半是人推的）。改动已回滚，下一轮重来。" \
+              if [ -n "$push_out" ]; then printf '%s\n' "$push_out"; fi
+              echo "::warning::$BRANCH: $pkg 推送失败，这次跳过"
+              notify "$BRANCH: $pkg 推送被拒" "\`$pkg\` $old -> $new 验过了${others:+（同组还有 \`${others[*]}\`）}，但推不上去：$(push_failure_note "$push_out") 改动只在本地，下一轮重来。" \
                 "$BRANCH: $pkg"
               git reset -q --hard "$before"
             fi
@@ -935,14 +955,16 @@ jobs:
           if [ "$auto_resolved" = true ] && [ "$lease_tip" = "$old_tip" ]; then
             echo "$BRANCH: 基线冲突已自动消解，构建后推送"
             if verify "${NEW[@]}" 2>&1 | tee "$build_log"; then
-              if git push --force-with-lease="refs/heads/$BRANCH:$lease_tip" \
-                "$FORK_URL" "HEAD:refs/heads/$BRANCH"; then
+              if push_out=$(git push --force-with-lease="refs/heads/$BRANCH:$lease_tip" \
+                "$FORK_URL" "HEAD:refs/heads/$BRANCH" 2>&1); then
+                if [ -n "$push_out" ]; then printf '%s\n' "$push_out"; fi
                 echo "pushed $BRANCH: baseline -> $UPSTREAM_BRANCH"
                 close_issues baseline "\`$BRANCH\` 的基线冲突已自动消解并推送。"
               else
-                echo "::warning::$BRANCH: 基线推送失败（分支刚被改过）"
+                if [ -n "$push_out" ]; then printf '%s\n' "$push_out"; fi
+                echo "::warning::$BRANCH: 基线推送失败"
                 notify "$BRANCH: baseline 推送被拒" \
-                  "\`$BRANCH\` 的基线冲突已自动消解、也构建过了，但推不上去：分支刚被改过（多半是人推的）。下一轮重来。" \
+                  "\`$BRANCH\` 的基线冲突已自动消解、也构建过了，但推不上去：$(push_failure_note "$push_out") 下一轮重来。" \
                   "$BRANCH: baseline"
               fi
             else
