@@ -244,22 +244,24 @@ gh workflow run review.yml -R mtul0729/nixpkgs-review-gha -f pr=<n>
 A PR sitting with no reviewer is the normal state, not a failure. `9.needs: reviewer` together
 with `7.no default reviewers` only means nobody was assigned automatically.
 
-The ladder is in CONTRIBUTING.md (*I opened a PR, how do I get it merged?*):
+CONTRIBUTING.md (*I opened a PR, how do I get it merged?*) maps the channels upstream offers for
+promoting a PR. This fork does not use them: weeks and months are normal, and review chasing costs
+more community goodwill than the PR is worth. Do not bump the PR, post in the "PRs ready for
+review" thread, ask in the review-requests Matrix room, @-mention a maintainer or use the "PRs in
+distress" thread.
 
-1. **Wait.** Weeks are normal; do not push just because progress is slower than you would like.
-2. **No activity for at least a week:** post in the channels kept for this — the current
-   "PRs ready for review" / "PRs already reviewed" thread in the [NixOS Discourse dev
-   category](https://discourse.nixos.org/c/dev/14). They rotate, so find the current one rather
-   than bookmarking an old link. Same purpose, synchronously: the Nixpkgs Review Requests Matrix
-   room (https://matrix.to/#/#review-requests:nixos.org). Or @-mention someone who knows the area
-   — for a package, the maintainers of the hook or framework package it uses.
-3. **Everything else failed:** the [PRs in
-   distress](https://discourse.nixos.org/t/prs-in-distress/3604) thread. Reserve it for after a
-   serious effort to reach several active committers.
+Instead, keep the PR cheap to merge and let it sit:
 
-Anything posted there is a contribution as well and carries the disclosure sentence. A PR that
-was disclosed gets an `llm-assisted` label; the follow-ups still need the human in the loop, and
-they have to be able to answer questions about the change.
+- Rebase only when GitHub reports a conflict, not to move it up the queue.
+- Keep the body and the verification section current, so a reviewer who arrives later can act
+  without asking questions first.
+- A PR that stalls changes nothing for the fork. The `pkg/*` branch is the product; the PR is an
+  optional exit that saves fork maintenance once it merges. Nothing downstream waits on it.
+
+When a review does arrive, judge the request by what it changes: if it changes behaviour, make the
+change and answer the questions; if it is small and cosmetic (a name, a style upstream prefers),
+just do it; if it turns into a design argument, state the position once and either accept the
+reviewer's shape or close the PR.
 
 ### After the merge
 
