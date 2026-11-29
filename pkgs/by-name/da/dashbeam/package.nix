@@ -26,7 +26,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "dashbeam";
-  version = "0.7.2";
+  version = "0.8.0";
 
   __structuredAttrs = true;
 
@@ -36,7 +36,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # A tag is a valid rev. Using it here keeps nix-update from treating
     # fetchFromGitHub's refs/tags/vX.Y.Z as changed on every no-op run.
     rev = "v${finalAttrs.version}";
-    hash = "sha256-5dcG2Hw+dI/UGY0wbxJW3AGq29Wpx+FHh+s90667Lco=";
+    hash = "sha256-VYVrvQ2sKgPMEq0zQfaw3+ECCNSRnz1HEO/2suuX/f8=";
   };
 
   # The Cargo workspace lives in src-tauri/; engine/ is a path dependency of it.
@@ -45,13 +45,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # artifacts land in src-tauri/target and that glob matches nothing.
   cargoRoot = "src-tauri";
   buildAndTestSubdir = finalAttrs.cargoRoot;
-  cargoHash = "sha256-7g4LlSm+/FOgE0awN9HQ8AtPCk+UnVghWqDIGpuBLGA=";
+  cargoHash = "sha256-+d1Edg4pDwj+mjmIyAdEJ7K6ZKYH5kmnBoa9Wz+MiiU=";
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     pnpm = pnpm_10;
     fetcherVersion = 4;
-    hash = "sha256-oDk6jPkDz84Bsxpp0tkuYzAf0XGLMZEecCu1nxdV3D0=";
+    hash = "sha256-aZm/RYtr38pA/O50wF8+W0wQoxTkix7r/dK4Y3zQ4gU=";
   };
 
   nativeBuildInputs = [
