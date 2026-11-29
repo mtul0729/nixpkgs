@@ -4,6 +4,10 @@
   <a href="https://opencollective.com/nixos"><img src="https://opencollective.com/nixos/tiers/supporter/badge.svg?label=supporters&color=brightgreen" alt="Open Collective supporters" /></a>
 </p>
 
+A personal fork of [nixpkgs](https://github.com/NixOS/nixpkgs) that carries the packages I use and
+maintain, packaged in nixpkgs' `pkgs/by-name` layout so they can be sent upstream as a PR. Some are
+not in nixpkgs yet; others are carried ahead of the release or track an upstream branch.
+
 Looking for nixpkgs itself? You want [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs).
 
 ## Packages
