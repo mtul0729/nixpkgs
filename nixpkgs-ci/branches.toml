@@ -85,8 +85,14 @@ name = "pkg/disktree"
 [[branch]]
 name = "pkg/helix-fcitx-focus"
 
-# zellij-unwrapped 带一个宽字符光标补丁；上游发布含该修复的版本后删掉这个分支。
-# 这个分支的价值是补丁，不是跟版本，所以关闭自动升级。
+# zellij-unwrapped 带一个宽字符光标补丁（zellij#6034，commit 793aa6145de7，
+# 2026-11-30 合并，晚于 v0.46.1）。这个分支的价值是补丁，不是跟版本，所以关闭自动升级。
+#
+# 退休分两步，缺一不可：
+# - 上游某个 tag 包含 793aa6145de7（`git tag --contains 793aa6145de7`），且 nixpkgs
+#   bump 到该版本后，删掉 wide-cursor.patch 和 package.nix 里的 postPatch；
+# - package.nix 里的 aws-lc 是 nixpkgs 侧 AWS_LC_SYS_USE_SYSTEM 的构建修复，与 zellij
+#   无关，单独提上游 PR；合并后删掉本分支和本条。
 [[branch]]
 name = "pkg/zellij"
 update = false
