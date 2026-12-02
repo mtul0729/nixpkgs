@@ -34,6 +34,14 @@ binaries link GTK 3. `bun` is a runtime dependency and is passed to the
 wrapper as `MAGPIE_BUN`; the wrapper also names `MAGPIE_EXECUTABLE` so
 autostart and desktop entries point at the profile link.
 
+## Release note
+
+This branch deliberately carries no entry in `doc/release-notes/`: `integrate`
+replays each branch's diff onto the current `nixos-unstable`, and that file
+changes upstream almost every day, so a carried entry keeps colliding and stops
+the whole `integration` publish. The entry lives on the `pr/magpie-<version>`
+copy, where it is needed.
+
 ## Upstream's release repository
 
 [`yetone/magpie-releases`](https://github.com/yetone/magpie-releases) is
