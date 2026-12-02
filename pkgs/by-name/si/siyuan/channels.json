@@ -7,10 +7,10 @@
     "ocrAssets": "ocr-assets.json"
   },
   "preview": {
-    "version": "3.9.0-beta.1",
-    "src": "sha256-QuiyGImplBbZIhV2M9VqiIycq3j4tZ0uo068cM5T21o=",
-    "vendorHash": "sha256-/1cMiSNWUAQGFimk1gLsLcdFVlJzg3+Go9pYzvmK90U=",
-    "pnpmDeps": "sha256-/JyiSDYvFWi7nG/krXISAMpEOhZVtKNiYvcp94HlxQk=",
+    "version": "3.9.0-beta.2",
+    "src": "sha256-tdedr0fCqIlClPLx94FbKbsbrpdZwSEqAGztGjsGchE=",
+    "vendorHash": "sha256-WuwVO78tBFTOJGk/jraALAQeOT9zyRIJs2BYHNk+Edg=",
+    "pnpmDeps": "sha256-6mry+DoShcsnxMuZeQK4D/KCMTCYWilG+R1zHjsO6/c=",
     "ocrAssets": "ocr-assets-preview.json"
   }
 }
