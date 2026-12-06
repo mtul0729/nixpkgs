@@ -1,0 +1,16 @@
+{
+  "stable": {
+    "version": "3.8.12",
+    "src": "sha256-pEvpq/kohY94SDGw8oVAXoHDPxnyaPcV1M644psiY/o=",
+    "vendorHash": "sha256-KNeqEDMcyLJBQpVwtvTI1B32/BaLpMPyRKdCvmcbuZ8=",
+    "pnpmDeps": "sha256-GjJmx1uyhTpY5DmxGh9mMNLsXUsZpH68074CB6nIEF8=",
+    "ocrAssets": "ocr-assets.json"
+  },
+  "preview": {
+    "version": "3.9.0-beta.9",
+    "src": "sha256-idOKeNm/gOOTqUE29ApsfJ4siSN9ljzPnAyz2yPI5YE=",
+    "vendorHash": "sha256-3Wke10aqDrcrJ6WuUP8q5Yq6FoTiNa14yUVRf1zmNPI=",
+    "pnpmDeps": "sha256-6mry+DoShcsnxMuZeQK4D/KCMTCYWilG+R1zHjsO6/c=",
+    "ocrAssets": "ocr-assets-preview.json"
+  }
+}
