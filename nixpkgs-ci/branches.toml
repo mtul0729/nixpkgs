@@ -70,6 +70,11 @@ name = "pkg/sherpa-onnx"
 [[branch]]
 name = "pkg/fcitx5-vinput"
 
+# fcitx5-vinput-lite 是同一个 package.nix 的 enableLocalAsr = false override，
+# all-packages.nix 里的属性不靠 by-name 路径 diff 发现，写进同一个更新单元。
+[[branch.unit]]
+attrs = ["fcitx5-vinput", "fcitx5-vinput-lite"]
+
 [[branch]]
 name = "pkg/siyuan"
 attrs = ["siyuan-preview"]
