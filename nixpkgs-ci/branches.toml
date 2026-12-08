@@ -101,3 +101,11 @@ name = "pkg/helix-fcitx-focus"
 [[branch]]
 name = "pkg/zellij"
 update = false
+
+# The dashboard bundle is released with the same workspace version as the
+# gateway, so build and publish both attrs together.
+[[branch]]
+name = "pkg/zeroclaw"
+
+[[branch.unit]]
+attrs = ["zeroclaw", "zeroclaw-web"]
