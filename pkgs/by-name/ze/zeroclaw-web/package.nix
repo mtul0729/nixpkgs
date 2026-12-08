@@ -12,6 +12,8 @@
   runCommand,
   pkg-config,
   protobuf,
+  aws-lc,
+  sqlite,
 }:
 
 let
@@ -48,7 +50,13 @@ let
       protobuf
     ];
 
-    buildInputs = [ stdenv.cc.cc ];
+    # `xtask web` links the gateway crate, which pulls in the same native
+    # libraries as the main zeroclaw binary.
+    buildInputs = [
+      stdenv.cc.cc
+      aws-lc
+      sqlite
+    ];
 
     doCheck = false;
   };
