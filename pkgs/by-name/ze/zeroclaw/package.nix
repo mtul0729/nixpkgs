@@ -30,7 +30,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     "zeroclaw"
     "--no-default-features"
     "--features"
-    "agent-runtime,gateway,schema-export"
+    "agent-runtime,gateway,schema-export,tools-external"
   ];
 
   postPatch = ''
