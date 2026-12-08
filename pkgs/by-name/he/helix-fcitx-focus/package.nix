@@ -7,13 +7,13 @@
 
 rustPlatform.buildRustPackage {
   pname = "helix-fcitx-focus";
-  version = "0-unstable-2026-11-04";
+  version = "0-unstable-2026-12-08";
 
   src = fetchFromGitHub {
     owner = "mtul0729";
     repo = "helix-fcitx-focus";
-    rev = "d27d781a2fb7595b81beff6153a9144f13025b8a";
-    hash = "sha256-BHu3F3exOK/+2VJFmtsSBuaC4ZzYv+CgFQCsnlvj/WA=";
+    rev = "0fb5ecad923799d2ec4091cc1735202bce41b705";
+    hash = "sha256-Vc5r9e1536UTNEd4UxnU2d1vyeqh/TiTexw4fZ6imOo=";
   };
 
   cargoLock = {
