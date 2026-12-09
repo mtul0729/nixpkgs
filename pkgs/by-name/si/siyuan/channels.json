@@ -7,9 +7,9 @@
     "ocrAssets": "ocr-assets.json"
   },
   "preview": {
-    "version": "3.9.0-beta.15",
-    "src": "sha256-aR9eZ36aslKlkLBncMMJ0v4OVmnUhve8xt4gVnCLJko=",
-    "vendorHash": "sha256-5SZsE9HWJdcbsm+vEpNAYrjB34td3q/lVJJxOzmsw0E=",
+    "version": "3.9.0-rc.1",
+    "src": "sha256-SW+D9AftGik/9w8iqEdqBM7IJr1URkGuk1n550z/xp0=",
+    "vendorHash": "sha256-7Ss1PJs5mt557jePHiSi7tlfsIhme2lDiW85V3/iA9c=",
     "pnpmDeps": "sha256-cLFleog4y0kd5DnnacU0GEv1Ms4qyb7A9BT87BVw8r4=",
     "ocrAssets": "ocr-assets-preview.json"
   }
