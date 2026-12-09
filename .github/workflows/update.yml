@@ -12,6 +12,10 @@
 #
 # 候选只在包里确实有新内容时才会推送：单纯有新 upstream 基线不会移动 pkg/
 # 分支。pkg/ 分支的基线是更新时的构建输入，不是需要每小时同步的发布状态。
+# 例外是 upstream 吸收掉分支自己的提交：clean rebase 会把它们丢掉，分支内容
+# 不变但 merge base 变了，旧 tip 会让 integrate 把同一个文件当成两边新增。
+# 这种纯 re-parent 在验证通过后也推送；如果 rebase 把上游改动混进了分支自己的
+# 包目录，内容就变了，仍然留给人。
 #
 # 同一个候选构建失败过，就打一个
 # ci-failed/<branch>/<pkg>/<content-hash> 的 tag。hash 取该包版本和定义目录相对
@@ -430,6 +434,16 @@ jobs:
             exit 0
           fi
 
+          # 这个分支自己新增/修改的包目录。clean rebase 之后比较这些目录的树：
+          # 逐字节相同说明 rebase 只换了父提交；上游改动被合进包文件时树会不同，
+          # 留给人看。共享文件（all-packages.nix、aliases.nix）不参与比较：它们
+          # 的上游改动会被 rebase 正常带进来，结果由构建验证。
+          mapfile -t CARRIED < <(
+            git diff --name-only --diff-filter=AM "$base" "$old_tip" \
+              -- 'pkgs/by-name/*/*/package.nix' \
+              | xargs -r -n1 dirname | sort -u
+          )
+
           # 检查频率属于更新单元：一个 [[branch.unit]] 是一次 nix-update 连同它
           # 改写到的所有属性，整组共用一个间隔。branches.py 同时算出这一刻哪些
           # 单元到了槽位；整条腿用同一次判断，避免跑过整点时前后不一致。
@@ -634,6 +648,23 @@ jobs:
                 "$(printf '%s' "$rebase_out" | tail -15)")" \
               "$BRANCH: baseline"
             exit 0
+          fi
+
+          # clean rebase 也可能是基线移动：upstream 已经吸收了分支的某个提交
+          # 时，rebase 按 patch-id 把它丢掉，分支内容不变，但和 upstream 的
+          # merge base 变了。判据是提交数真的变少 —— 单纯 rebase 到新 upstream
+          # 也会改写 HEAD，只看 HEAD 不同会把每个分支都当成纯 re-parent。只有
+          # 分支自己的包目录逐字节相同才算；rebase 把上游改动合进这些目录时，
+          # 结果要人看。
+          old_commits=$(git rev-list --count "$base..$old_tip")
+          new_commits=$(git rev-list --count "origin/$UPSTREAM_BRANCH..HEAD")
+          pure_reparent=false
+          if [ "$rebase_done" = true ] \
+            && [ "$auto_resolved" = false ] \
+            && [ "$new_commits" -lt "$old_commits" ] \
+            && [ "${#CARRIED[@]}" -gt 0 ] \
+            && git diff --quiet "$old_tip" HEAD -- "${CARRIED[@]}"; then
+            pure_reparent=true
           fi
 
           # 两条判据，和 pkgs/README.md 里加包的流程一致：IFD 关掉能出 drv，
@@ -949,17 +980,30 @@ jobs:
             fi
           done
 
-          # 只消解了 rebase 冲突、没有包升级时，上面的循环什么都没推。但分支
-          # 相对新基线的 diff 已经变了，不推的话 integrate 每小时还会撞同一个
-          # 冲突。和包升级走同一条判据：先构建，绿了再推。
-          if [ "$auto_resolved" = true ] && [ "$lease_tip" = "$old_tip" ]; then
-            echo "$BRANCH: 基线冲突已自动消解，构建后推送"
+          # 没有包升级、但分支相对新基线的 diff 变了，有两种情况：
+          #   1. rebase 冲突按「上游只改了版本行」自动消解；
+          #   2. clean rebase 丢掉了 upstream 已经吸收的提交，分支内容不变，
+          #      只是换了父提交。旧 tip 仍会把同一个文件当成「新增」，integrate
+          #      因此撞 add/add。
+          # 两种都先构建，绿了再推。clean rebase 若把上游改动合进了分支自己的
+          # 包目录，内容已经不同，不在这里自动推，交给下面的通知。
+          if [ "$lease_tip" = "$old_tip" ] \
+            && { [ "$auto_resolved" = true ] || [ "$pure_reparent" = true ]; }; then
+            if [ "$pure_reparent" = true ]; then
+              echo "$BRANCH: 纯 re-parent（内容未变），构建后推送"
+            else
+              echo "$BRANCH: 基线冲突已自动消解，构建后推送"
+            fi
             if verify "${NEW[@]}" 2>&1 | tee "$build_log"; then
               if push_out=$(git push --force-with-lease="refs/heads/$BRANCH:$lease_tip" \
                 "$FORK_URL" "HEAD:refs/heads/$BRANCH" 2>&1); then
                 if [ -n "$push_out" ]; then printf '%s\n' "$push_out"; fi
                 echo "pushed $BRANCH: baseline -> $UPSTREAM_BRANCH"
-                close_issues baseline "\`$BRANCH\` 的基线冲突已自动消解并推送。"
+                if [ "$pure_reparent" = true ]; then
+                  close_issues baseline "\`$BRANCH\` 的基线已按纯 re-parent 推送（内容未变）。"
+                else
+                  close_issues baseline "\`$BRANCH\` 的基线冲突已自动消解并推送。"
+                fi
               else
                 if [ -n "$push_out" ]; then printf '%s\n' "$push_out"; fi
                 echo "::warning::$BRANCH: 基线推送失败"
@@ -972,4 +1016,13 @@ jobs:
                 "\`$BRANCH\` 的基线冲突按「分支版本更新」自动消解了，但在新基线上构建失败；分支没有推送。要么改包，要么手工把基线 rebase 上去。" \
                 "$BRANCH: baseline"
             fi
+          elif [ "$lease_tip" = "$old_tip" ] \
+            && [ "$rebase_done" = true ] \
+            && [ "$new_commits" -lt "$old_commits" ] \
+            && [ "${#CARRIED[@]}" -gt 0 ] \
+            && ! git diff --quiet "$old_tip" HEAD -- "${CARRIED[@]}"; then
+            echo "::warning::$BRANCH: clean rebase 改变了分支内容，未自动移动基线"
+            notify "$BRANCH: baseline needs review" \
+              "\`$BRANCH\` rebase 到当前 \`$UPSTREAM_BRANCH\` 是干净的，但分支自己带的包目录内容和 rebase 前不同。没有自动推送：请确认合并结果，再手工推送基线。" \
+              "$BRANCH: baseline"
           fi
