@@ -129,7 +129,8 @@ a commit that has not been built:
 
 1. fetch the branch and current `nixos-unstable`, find their merge base, and rebase the
    candidate onto the upstream tip. The merge base is also what identifies the packages
-   the branch carries;
+   the branch carries. The baseline note below also covers the clean-rebase case, where
+   upstream absorbed a commit without changing the branch's own package directories;
 2. `nix-update -u <pkg> --format` — a package opts in by declaring `passthru.updateScript`.
    `--format` calls `nixfmt` out of `PATH`, which `nix-update` does not bring along, so
    the job installs `nixfmt-rs` next to it. `nix-update` fetches a release feed with a
@@ -298,15 +299,21 @@ for how long.
 
 The baseline is a build input, not a branch that has to follow `nixos-unstable` every
 hour. There is no separate baseline updater: a successful package update carries the
-baseline forward; otherwise the branch stays where it is. One case is automatic: a rebase
-conflict caused by upstream bumping the same package, where upstream's side of the merge
-base touched only `version`/`hash`/`rev`/`tag`-style lines and the branch tip carries a
-newer version. The candidate takes the branch's `package.nix`, is verified like an update,
-and only then is the new baseline pushed. Anything else -- upstream also changed
-dependencies or build logic, the branch is not ahead, or the conflict is in another file
--- is left for a human. `integration` still gets today's baseline when it is regenerated.
-When a package does update, the baseline move and the package change are verified and
-pushed together.
+baseline forward; otherwise the branch stays where it is. Two cases are automatic. The
+first is a rebase conflict caused by upstream bumping the same package, where upstream's
+side of the merge base touched only `version`/`hash`/`rev`/`tag`-style lines and the
+branch tip carries a newer version: the candidate takes the branch's `package.nix`, is
+verified like an update, and only then is the new baseline pushed. The second is a clean
+rebase that drops commits upstream already has -- typically a PR branch whose init commit
+merged. The content under the branch's own package directories must be byte-for-byte
+unchanged; then the re-parented candidate is verified and pushed, because without it
+`integrate` keeps seeing the old tip as a competing addition. The comparison covers the
+branch's `pkgs/by-name` directories; a branch that carries only `attrs` entries outside
+by-name is not moved this way. Anything else -- upstream
+changed dependencies or build logic, the branch is not ahead, the rebase changes those
+directories, or the conflict is in another file -- is left for a human. `integration`
+still gets today's baseline when it is regenerated. When a package does update, the
+baseline move and the package change are verified and pushed together.
 
 A release-tag source that uses the default `nix-update-script` should pass its tag as
 `rev = "v${version}"`, not `tag = ...`, while CI runs `nix-update` 1.16.0.

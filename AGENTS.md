@@ -53,15 +53,20 @@ The same rule covers **how a package is built**, not only how it is structured:
 - **A topic branch must descend from the branch the pipeline uses** (`nixos-unstable`),
   not from `master`. It need not track the upstream tip: `update` builds a private
   candidate rebased onto the unstable fetched for that run, and only pushes it when a
-  package actually changes. `integrate` squashes each branch into one generated commit
+  package actually changes, or when a clean rebase only re-parents the branch: upstream
+  absorbed a commit, the content under the branch's own package directories is unchanged,
+  and the candidate builds. `integrate` squashes each branch into one generated commit
   when publishing; it never rewrites the topic branch's own history.
 - **`ci-failed` is a human gate.** The same candidate is never retried automatically,
   and neither moving the upstream baseline nor updating a sibling package invalidates its
   tag. Decide whether to change the package, choose a different baseline, or delete the
-  tag. A branch's baseline moves automatically only on a successful package update, or
-  when a rebase conflict is an upstream bump of the same package: upstream changed only
-  `version`/`hash`/`rev`/`tag`-style lines, the branch tip is newer, and the resulting
-  candidate builds. Every other baseline conflict is a human decision.
+  tag. A branch's baseline moves automatically only on a successful package update; when
+  upstream has absorbed one of the branch's commits, a clean rebase leaves the content
+  under the branch's own package directories unchanged, and the resulting candidate
+  builds; or when a rebase conflict is an upstream bump of the same package: upstream
+  changed only `version`/`hash`/`rev`/`tag`-style lines, the branch tip is newer, and the
+  resulting candidate builds. Every other baseline move -- including a clean rebase that
+  changed those directories -- is a human decision.
 - **`integration` is published only after its build.** The branch is what consumers pin,
   so the push stays behind the `nix-build` step: a rev whose cache is still being filled
   sends every consumer into local compilation. When the build fails the branch simply
