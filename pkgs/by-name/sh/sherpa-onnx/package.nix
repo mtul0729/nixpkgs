@@ -47,24 +47,24 @@ let
       };
     }
     {
-      name = "kaldi-decoder-0.4.0.tar.gz";
+      name = "kaldi-decoder-0.6.5.tar.gz";
       src = fetchurl {
-        url = "https://github.com/k2-fsa/kaldi-decoder/archive/refs/tags/v0.4.0.tar.gz";
-        hash = "sha256-B48uu5knwZRFCWVJ+IC0rG2xS37rJjBi9QaXhzkByVU=";
+        url = "https://github.com/k2-fsa/kaldi-decoder/archive/refs/tags/v0.6.5.tar.gz";
+        hash = "sha256-Bf9LA1Drbhj2cNDHiQOzxdq0NuQyHf/ZDvFPJuptfIU=";
       };
     }
     {
-      name = "kaldi-hmm-gmm-1.2.1.tar.gz";
+      name = "kaldi-hmm-gmm-1.4.0.tar.gz";
       src = fetchurl {
-        url = "https://github.com/csukuangfj/kaldi-hmm-gmm/archive/refs/tags/v1.2.1.tar.gz";
-        hash = "sha256-g0RoHvRkNzurVNVIh3/6HMgsFgl+Twl1zntJfC5bbjM=";
+        url = "https://github.com/csukuangfj/kaldi-hmm-gmm/archive/refs/tags/v1.4.0.tar.gz";
+        hash = "sha256-i/Di4T/p8qjSSsbMjsdLq6Ln2X2+ddprJzOwczsC1Zs=";
       };
     }
     {
-      name = "kaldi-native-fbank-1.23.1.tar.gz";
+      name = "kaldi-native-fbank-1.23.3.tar.gz";
       src = fetchurl {
-        url = "https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.23.1.tar.gz";
-        hash = "sha256-yXItVb95HVkbr295yNuMZrfurPO+xZpKw3hk6s8ujzc=";
+        url = "https://github.com/csukuangfj/kaldi-native-fbank/archive/refs/tags/v1.23.3.tar.gz";
+        hash = "sha256-HxS0JtqHAbbhSs9scudRf0JxDXI53Cho5mELj8Rq5LA=";
       };
     }
     {
@@ -75,17 +75,17 @@ let
       };
     }
     {
-      name = "kaldifst-1.9.0.tar.gz";
+      name = "kaldifst-1.9.2.tar.gz";
       src = fetchurl {
-        url = "https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.9.0.tar.gz";
-        hash = "sha256-Il2Dd9HSYuOu2rI1WP6tEGtMvINGL7KfHF59njsMFN0=";
+        url = "https://github.com/k2-fsa/kaldifst/archive/refs/tags/v1.9.2.tar.gz";
+        hash = "sha256-gAfP3nlPbF4ofQ5eInU8HPNQPJsCUS+81txddeW0H6I=";
       };
     }
     {
-      name = "openfst-1.8.5-2026-07-09.tar.gz";
+      name = "openfst-1.8.5-2026-11-21.tar.gz";
       src = fetchurl {
-        url = "https://github.com/csukuangfj/openfst/archive/refs/tags/v1.8.5-2026-07-09.tar.gz";
-        hash = "sha256-L/cSoylS/LAdNREhpryMz0/cayqgbOjfKzCV3t1RjA4=";
+        url = "https://github.com/csukuangfj/openfst/archive/refs/tags/v1.8.5-2026-11-21.tar.gz";
+        hash = "sha256-nqCQ/ZsXz07fvEerSfBkXRtw60jNIQR8GJdQnDeanvE=";
       };
     }
     {
@@ -114,7 +114,7 @@ let
 
   # Use the same yesno TDNN model and audio sample as upstream's offline CTC test,
   # pinned to a Hugging Face repository commit:
-  # https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/.github/scripts/test-offline-ctc.sh
+  # https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/.github/scripts/test-offline-ctc.sh
   yesnoModelRev = "93a6f1d8f477397fc607a6cb151bff7a68c28589";
   yesnoModelUrl = "https://huggingface.co/csukuangfj/sherpa-onnx-tdnn-yesno/resolve/${yesnoModelRev}";
   yesnoModel = fetchurl {
@@ -132,7 +132,7 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "sherpa-onnx";
-  version = "2.0.3";
+  version = "2.0.4";
 
   strictDeps = true;
   __structuredAttrs = true;
@@ -141,7 +141,7 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "k2-fsa";
     repo = "sherpa-onnx";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-KLiV4ea8jQbHGCPRKswseSOXTkOwlY1G5/YlhXqzs7M=";
+    hash = "sha256-b0Rr79x/vka8FLq3W0mJ61JOZFEiNskkXOzkRrQ4TnY=";
   };
 
   outputs = [ "out" ] ++ lib.optionals pythonSupport [ "python" ];
