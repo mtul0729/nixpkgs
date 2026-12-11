@@ -1,1 +1,2 @@
 [stage] 12:26:59Z probe started
+[stage] 12:28:33Z build start: magpie magpie-cli
