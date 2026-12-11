@@ -11,3 +11,4 @@
 [resmon] +129s 12:29:07 mem=2113/15983MB swap=0/19455MB load=3.82 1.46 0.56 top=419MB:nix-build,140MB:Runner.Worker,97MB:Runner.Listener root=59G free, 60% used build=magpie-cli> Running phase: installPhase
 [resmon] +141s 12:29:19 mem=2299/15983MB swap=0/19455MB load=6.11 2.07 0.77 top=419MB:nix-build,140MB:Runner.Worker,136MB:cachix root=59G free, 60% used build=magpie-cli> Building subPackage ./.
 [resmon] +153s 12:29:31 mem=2120/15983MB swap=0/19455MB load=6.88 2.37 0.88 top=419MB:nix-build,140MB:Runner.Worker,136MB:cachix root=58G free, 60% used build=magpie-cli> Building subPackage ./.
+[resmon] +165s 12:29:43 mem=2291/15983MB swap=0/19455MB load=9.19 3.10 1.15 top=419MB:nix-build,225MB:compile,140MB:Runner.Worker root=58G free, 60% used build=magpie-cli> Building subPackage ./.
