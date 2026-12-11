@@ -1,30 +1,30 @@
-magpie-cli> go: downloading github.com/go-openapi/swag/cmdutils v0.25.4
-magpie-cli> go: downloading github.com/go-openapi/swag/jsonname v0.25.4
-magpie-cli> go: downloading github.com/go-openapi/swag/loading v0.25.4
-magpie-cli> go: downloading github.com/go-openapi/swag/mangling v0.25.4
-magpie-cli> go: downloading github.com/go-openapi/swag/netutils v0.25.4
-magpie-cli> go: downloading github.com/go-openapi/swag/yamlutils v0.25.4
-magpie-cli> go: downloading go.opentelemetry.io/otel v1.38.0
-magpie-cli> go: downloading go.opentelemetry.io/otel/trace v1.38.0
-magpie-cli> go: downloading github.com/shibumi/go-pathspec v1.3.0
-magpie-cli> go: downloading github.com/go-openapi/analysis v0.24.1
-magpie-cli> go: downloading github.com/go-openapi/loads v0.23.2
-magpie-cli> go: downloading github.com/go-openapi/spec v0.22.1
-magpie-cli> go: downloading go.yaml.in/yaml/v3 v3.0.5
-magpie-cli> go: downloading github.com/go-openapi/jsonpointer v0.22.1
-magpie-cli> go: downloading github.com/go-logr/logr v1.4.3
-magpie-cli> go: downloading go.opentelemetry.io/otel/metric v1.38.0
-magpie-cli> go: downloading github.com/go-logr/stdr v1.2.2
-magpie-cli> go: downloading go.opentelemetry.io/auto/sdk v1.2.1
-magpie-cli> go: downloading github.com/go-openapi/jsonreference v0.21.3
-magpie-cli> Running phase: installPhase
-building '/nix/store/fvfd8z0nzs0d2yibnrxx8b6m0za4dh0y-magpie-cli-0.1.6214.drv'...
-magpie-cli> Using versionCheckHook
-magpie-cli> Running phase: unpackPhase
-magpie-cli> unpacking source archive /nix/store/8fv3dv3nkvjccwnxvhxwgrw107y4x522-source
-magpie-cli> source root is source
-magpie-cli> Running phase: patchPhase
-magpie-cli> Running phase: updateAutotoolsGnuConfigScriptsPhase
-magpie-cli> Running phase: configurePhase
-magpie-cli> Running phase: buildPhase
-magpie-cli> Building subPackage ./.
+magpie>    60 | Display *     gdk_x11_display_get_xdisplay     (GdkDisplay  *display);
+magpie>       |               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+magpie> linux_cgo.c:1068:5: warning: 'gdk_x11_surface_get_xid' is deprecated [-Wdeprecated-declarations]
+magpie>  1068 |     Window xwindow = gdk_x11_surface_get_xid(GDK_X11_SURFACE(surface));
+magpie>       |     ^~~~~~
+magpie> /nix/store/dwf376lb6q1ljqgrc4x242z83g7rz6ha-gtk4-4.24.1-dev/include/gtk-4.0/gdk/x11/gdkx11surface.h:56:10: note: declared here
+magpie>    56 | Window   gdk_x11_surface_get_xid           (GdkSurface   *surface);
+magpie>       |          ^~~~~~~~~~~~~~~~~~~~~~~
+magpie> buildPhase completed in 4 minutes 13 seconds
+magpie> Running phase: glibPreInstallPhase
+magpie> Running phase: glibPreInstallPhase
+magpie> Running phase: glibPreInstallPhase
+magpie> Running phase: installPhase
+magpie> Copying '/nix/store/azinf58wqmxyxhmi42nvi63d2awshb7z-magpie.desktop/share/applications/magpie.desktop' into '/nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214/share/applications'
+magpie> Running phase: gappsWrapperArgsHook
+magpie> Running phase: dropIconThemeCache
+magpie> Running phase: dropIconThemeCache
+magpie> Running phase: dropIconThemeCache
+magpie> Running phase: fixupPhase
+magpie> shrinking RPATHs of ELF executables and libraries in /nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214
+magpie> shrinking /nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214/bin/magpie
+magpie> checking for references to /build/ in /nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214...
+magpie> patching script interpreter paths in /nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214
+magpie> stripping (with command strip and flags -S -p) in /nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214/bin
+magpie> Running phase: installCheckPhase
+magpie> Executing versionCheckPhase
+magpie> Successfully managed to find version 0.1.6214 in the output of the command /nix/store/wfwyx15ja280rb5k5jzncchj9zhq354c-magpie-0.1.6214/bin/magpie --version
+magpie> magpie 0.1.6214
+magpie> Finished versionCheckPhase
+magpie> no Makefile or custom installCheckPhase, doing nothing
