@@ -25,3 +25,4 @@
 [resmon] +294s 12:31:52 mem=2805/15983MB swap=0/19455MB load=11.92 6.75 2.78 top=508MB:compile,469MB:compile,419MB:nix-build root=57G free, 61% used build=magpie-cli> Building subPackage ./.
 [resmon] +306s 12:32:04 mem=3491/15983MB swap=0/19455MB load=10.61 6.71 2.83 top=1439MB:compile,419MB:nix-build,316MB:compile root=57G free, 62% used build=magpie-cli> Building subPackage ./.
 [resmon] +318s 12:32:16 mem=3425/15983MB swap=0/19455MB load=9.82 6.67 2.86 top=1147MB:compile,549MB:compile,419MB:nix-build root=57G free, 62% used build=magpie-cli> Building subPackage ./.
+[resmon] +329s 12:32:27 mem=2270/15983MB swap=0/19455MB load=9.30 6.67 2.90 top=419MB:nix-build,379MB:compile,136MB:cachix root=56G free, 62% used build=magpie-cli> Building subPackage ./.
