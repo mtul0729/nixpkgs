@@ -7512,8 +7512,9 @@ with pkgs;
   };
 
   inherit (callPackage ../applications/office/activitywatch { })
-    aw-qt
+    aw-client-rust
     aw-notify
+    aw-qt
     aw-server-rust
     aw-watcher-afk
     aw-watcher-window
