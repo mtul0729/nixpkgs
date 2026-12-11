@@ -1,13 +1,3 @@
-magpie-cli> go: downloading github.com/grpc-ecosystem/grpc-gateway/v2 v2.27.3
-magpie-cli> go: downloading google.golang.org/grpc v1.76.0
-magpie-cli> go: downloading github.com/go-openapi/validate v0.25.1
-magpie-cli> go: downloading github.com/in-toto/in-toto-golang v0.9.0
-magpie-cli> go: downloading github.com/blang/semver v3.5.1+incompatible
-magpie-cli> go: downloading github.com/cenkalti/backoff/v5 v5.0.3
-magpie-cli> go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
-magpie-cli> go: downloading github.com/opencontainers/go-digest v1.0.0
-magpie-cli> go: downloading github.com/go-openapi/swag/typeutils v0.25.4
-magpie-cli> go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20251103181224-f26f9409b101
 magpie-cli> go: downloading github.com/go-openapi/swag/cmdutils v0.25.4
 magpie-cli> go: downloading github.com/go-openapi/swag/jsonname v0.25.4
 magpie-cli> go: downloading github.com/go-openapi/swag/loading v0.25.4
@@ -28,3 +18,13 @@ magpie-cli> go: downloading github.com/go-logr/stdr v1.2.2
 magpie-cli> go: downloading go.opentelemetry.io/auto/sdk v1.2.1
 magpie-cli> go: downloading github.com/go-openapi/jsonreference v0.21.3
 magpie-cli> Running phase: installPhase
+building '/nix/store/fvfd8z0nzs0d2yibnrxx8b6m0za4dh0y-magpie-cli-0.1.6214.drv'...
+magpie-cli> Using versionCheckHook
+magpie-cli> Running phase: unpackPhase
+magpie-cli> unpacking source archive /nix/store/8fv3dv3nkvjccwnxvhxwgrw107y4x522-source
+magpie-cli> source root is source
+magpie-cli> Running phase: patchPhase
+magpie-cli> Running phase: updateAutotoolsGnuConfigScriptsPhase
+magpie-cli> Running phase: configurePhase
+magpie-cli> Running phase: buildPhase
+magpie-cli> Building subPackage ./.

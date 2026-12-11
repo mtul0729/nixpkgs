@@ -9,3 +9,4 @@
 [resmon] +106s 12:28:44 mem=1967/15983MB swap=0/19455MB load=2.10 1.00 0.39 top=419MB:nix-build,280MB:nix-daemon,140MB:Runner.Worker root=59G free, 60% used build=magpie-cli> go: downloading github.com/wailsapp/wails/v3 v3.0.0-beta.24
 [resmon] +117s 12:28:55 mem=2057/15983MB swap=0/19455MB load=2.88 1.20 0.46 top=419MB:nix-build,280MB:nix-daemon,140MB:Runner.Worker root=58G free, 60% used build=magpie-cli> go: downloading github.com/go-openapi/jsonreference v0.21.3
 [resmon] +129s 12:29:07 mem=2113/15983MB swap=0/19455MB load=3.82 1.46 0.56 top=419MB:nix-build,140MB:Runner.Worker,97MB:Runner.Listener root=59G free, 60% used build=magpie-cli> Running phase: installPhase
+[resmon] +141s 12:29:19 mem=2299/15983MB swap=0/19455MB load=6.11 2.07 0.77 top=419MB:nix-build,140MB:Runner.Worker,136MB:cachix root=59G free, 60% used build=magpie-cli> Building subPackage ./.
