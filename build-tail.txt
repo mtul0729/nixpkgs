@@ -1,0 +1,30 @@
+magpie-cli> source root is source
+magpie-cli> Running phase: patchPhase
+magpie-cli> Running phase: updateAutotoolsGnuConfigScriptsPhase
+magpie> Using versionCheckHook
+magpie-cli> Running phase: configurePhase
+magpie-cli> Running phase: buildPhase
+magpie-cli> go: downloading github.com/coder/websocket v1.8.14
+magpie-cli> go: downloading github.com/godbus/dbus/v5 v5.2.2
+magpie-cli> go: downloading github.com/google/uuid v1.6.0
+magpie-cli> go: downloading github.com/pelletier/go-toml/v2 v2.2.4
+magpie> Running phase: unpackPhase
+magpie> unpacking source archive /nix/store/8fv3dv3nkvjccwnxvhxwgrw107y4x522-source
+magpie-cli> go: downloading github.com/tidwall/gjson v1.19.0
+magpie-cli> go: downloading github.com/tidwall/jsonc v0.3.3
+magpie-cli> go: downloading golang.org/x/sys v0.49.0
+magpie-cli> go: downloading github.com/klauspost/compress v1.18.3
+magpie-cli> go: downloading github.com/MoeForge/moejs v0.1.0
+magpie-cli> go: downloading golang.org/x/net v0.56.0
+magpie-cli> go: downloading golang.org/x/image v0.43.0
+magpie> source root is source
+magpie-cli> go: downloading github.com/tc-hib/winres v0.3.1
+magpie-cli> go: downloading github.com/charmbracelet/lipgloss v1.1.1-0.20250404203927-76690c660834
+magpie-cli> go: downloading golang.org/x/term v0.44.0
+magpie-cli> go: downloading github.com/fsnotify/fsnotify v1.9.0
+magpie-cli> go: downloading modernc.org/sqlite v1.61.0
+magpie> Running phase: patchPhase
+magpie-cli> go: downloading github.com/go-ole/go-ole v1.3.0
+magpie> Running phase: updateAutotoolsGnuConfigScriptsPhase
+magpie> Running phase: configurePhase
+magpie-cli> go: downloading github.com/wailsapp/wails/v3 v3.0.0-beta.24
