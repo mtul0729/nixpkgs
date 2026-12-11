@@ -5,6 +5,13 @@
 # Linux only: the pre-release is used on Linux, and nobody has verified the
 # darwin leg of this channel.
 { siyuan }:
-siyuan.override {
-  channel = "preview";
-}
+let
+  preview = siyuan.override {
+    channel = "preview";
+  };
+in
+# Updates are paused: the preview channel is pinned until it is worth
+# maintaining again. Dropping this override resumes automatic updates.
+preview.overrideAttrs (old: {
+  passthru = builtins.removeAttrs old.passthru [ "updateScript" ];
+})
