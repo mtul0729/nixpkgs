@@ -36,7 +36,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # A tag is a valid rev. Using it here keeps nix-update from treating
     # fetchFromGitHub's refs/tags/vX.Y.Z as changed on every no-op run.
     rev = "v${finalAttrs.version}";
-    hash = "sha256-KCop0MDwAmr/V2rAA7/bFEBlvMfvBuWsPyJale8kYgc=";
+    hash = "sha256-J+PJLdmEoEeVuBNUr12gdejQ5fRt/gJqkisBGzhi16A=";
   };
 
   # The Cargo workspace lives in src-tauri/; engine/ is a path dependency of it.
