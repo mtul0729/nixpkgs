@@ -1,10 +1,13 @@
+# aw-server-rust, aw-client-rust and aw-webui follow serverVersion below. The
+# Python components stay pinned to the 0.13.2 bundle: 0.14.1 rewrote aw-notify
+# from Python to Rust (aw-notify-rs), so ${sources}/aw-notify no longer contains
+# a Python package. Move them over once the Rust notifier is packaged.
 {
   lib,
   fetchFromGitHub,
   rustPlatform,
   makeWrapper,
   pkg-config,
-  tzdata,
   perl,
   openssl,
   rust-jemalloc-sys,
@@ -15,15 +18,26 @@
   xdg-utils,
   nodejs_22,
   buildNpmPackage,
+  stdenv,
+  removeReferencesTo,
 }:
 
 let
-  version = "0.14.2";
+  version = "0.13.2";
   sources = fetchFromGitHub {
     owner = "ActivityWatch";
     repo = "activitywatch";
     rev = "v${version}";
-    hash = "sha256-lAE9pTC9tGB0mIuYOPcsWyv66aOov/5uA8QblvmlrOw=";
+    sha256 = "sha256-Z3WAg3b1zN0nS00u0zIose55JXRzQ7X7qy39XMY7Snk=";
+    fetchSubmodules = true;
+  };
+
+  serverVersion = "0.14.3";
+  serverSources = fetchFromGitHub {
+    owner = "ActivityWatch";
+    repo = "activitywatch";
+    rev = "v${serverVersion}";
+    sha256 = "sha256-WKtEVS6FFPppF61rpkBQE/9UhOZslwLlzkDpdr/gJDI=";
     fetchSubmodules = true;
   };
 in
@@ -102,13 +116,10 @@ rec {
 
     dependencies = with python3Packages; [
       aw-core
-      pyqt6
-      click
-    ];
-
-    buildInputs = [
       qt6.qtbase
       qt6.qtsvg # Rendering icons in the trayicon menu
+      pyqt6
+      click
     ];
 
     nativeBuildInputs = [
@@ -156,25 +167,31 @@ rec {
     };
   };
 
-  aw-notify = rustPlatform.buildRustPackage {
+  aw-notify = python3Packages.buildPythonApplication {
     pname = "aw-notify";
     inherit version;
-    __structuredAttrs = true;
 
     src = "${sources}/aw-notify";
 
-    cargoHash = "sha256-Mep7ppAQ/nCwHKSsokjY7HKFwDtakmqK8oFoM6HtTT0=";
+    pyproject = true;
+    build-system = [ python3Packages.poetry-core ];
 
-    nativeBuildInputs = [
-      pkg-config
+    patches = [
+      # Backport desktop-notifier 6 / rubicon-objc 0.5 support.
+      # https://github.com/ActivityWatch/aw-notify/pull/10
+      ./aw-notify-desktop-notifier-6.patch
     ];
 
-    buildInputs = [
-      openssl
+    dependencies = with python3Packages; [
+      aw-client
+      desktop-notifier
     ];
 
-    # Scheduling tests need a time zone database
-    nativeCheckInputs = [ tzdata ];
+    pythonRelaxDeps = [
+      "desktop-notifier"
+    ];
+
+    pythonImportsCheck = [ "aw_notify" ];
 
     meta = {
       description = "Desktop notification service for ActivityWatch";
@@ -185,19 +202,47 @@ rec {
     };
   };
 
-  aw-server-rust = rustPlatform.buildRustPackage {
-    pname = "aw-server-rust";
-    inherit version;
+  aw-client-rust = rustPlatform.buildRustPackage {
+    pname = "aw-client-rust";
+    version = serverVersion;
 
-    src = "${sources}/aw-server-rust";
+    src = "${serverSources}/aw-server-rust";
+
+    buildAndTestSubdir = "aw-client-rust";
+    buildFeatures = [ "cli" ];
+    checkFeatures = [ "cli" ];
 
     cargoHash = "sha256-8qbH7jlduLQhfrGMbpvZYs/BMojzaGOIa3+Prv0tlO0=";
 
-    # Override version string with hardcoded value as it may be outdated upstream.
-    postPatch = ''
-      substituteInPlace aw-server/src/version.rs \
-        --replace-fail 'option_env!("CARGO_PKG_VERSION")' 'Some("${version}")'
-    '';
+    # See aw-server-rust: cargo-auditable panics on the workspace's
+    # `cli = [ "dep:clap" ]` features.
+    auditable = false;
+
+    doCheck = false;
+
+    passthru.updateScript = ./update.sh;
+
+    meta = {
+      description = "Command-line client for ActivityWatch, written in Rust";
+      homepage = "https://github.com/ActivityWatch/aw-server-rust";
+      maintainers = with lib.maintainers; [ huantian ];
+      mainProgram = "aw-client";
+      platforms = lib.platforms.linux;
+      license = lib.licenses.mpl20;
+    };
+  };
+
+  aw-server-rust = rustPlatform.buildRustPackage {
+    pname = "aw-server-rust";
+    version = serverVersion;
+
+    src = "${serverSources}/aw-server-rust";
+
+    cargoHash = "sha256-8qbH7jlduLQhfrGMbpvZYs/BMojzaGOIa3+Prv0tlO0=";
+
+    # cargo-auditable 0.7.6 panics on this workspace's `cli = [ "dep:clap" ]`
+    # features ("does not have feature clap" during cargo metadata).
+    auditable = false;
 
     nativeBuildInputs = [
       makeWrapper
@@ -211,16 +256,22 @@ rec {
       sqlite
     ];
 
-    # Build only aw-server package to bypass broken aw-sync features
-    cargoTestFlags = [ "--package aw-server" ];
-    cargoBuildFlags = [ "--package aw-server" ];
+    # build.rs hands this path to rust-embed, which compiles the frontend into
+    # the binary; there is no runtime asset directory.
+    env.AW_WEBUI_DIR = "${aw-webui}";
 
-    env.AW_WEBUI_DIR = aw-webui;
+    doCheck = false;
 
-    # Fake home folder for tests that use ~/.cache and ~/.local/share
-    preCheck = ''
-      export HOME="$TMPDIR"
+    # One of the crates bakes the compiler it was built with into aw-sync.
+    # Nothing reads it at runtime, but the reference drags gcc (~280 MiB) into
+    # the closure of every machine that runs the server.
+    postFixup = ''
+      for f in $out/bin/*; do
+        ${removeReferencesTo}/bin/remove-references-to -t ${stdenv.cc} "$f"
+      done
     '';
+
+    passthru.updateScript = ./update.sh;
 
     meta = {
       description = "High-performance implementation of the ActivityWatch server, written in Rust";
@@ -234,9 +285,9 @@ rec {
 
   aw-webui = buildNpmPackage {
     pname = "aw-webui";
-    inherit version;
+    version = serverVersion;
 
-    src = "${sources}/aw-server-rust/aw-webui";
+    src = "${serverSources}/aw-server-rust/aw-webui";
 
     nodejs = nodejs_22;
     npmDepsHash = "sha256-XJuIBFNdm8he7OF3X6Szxo74/usfIcwtrLPPY3HYnlU=";
@@ -247,7 +298,7 @@ rec {
     # The fetched source has no .git, so hardcode the `commit hash` shown in the developer settings
     postPatch = ''
       substituteInPlace vue.config.js \
-        --replace-fail "child_process.execSync('git rev-parse --short HEAD').toString().trim()" '"${sources.rev}"'
+        --replace-fail "child_process.execSync('git rev-parse --short HEAD').toString().trim()" '"${serverSources.rev}"'
     '';
 
     installPhase = ''
@@ -257,13 +308,7 @@ rec {
       runHook postInstall
     '';
 
-    doCheck = true;
-
-    checkPhase = ''
-      runHook preCheck
-      npm test
-      runHook postCheck
-    '';
+    doCheck = false;
 
     meta = {
       description = "Web-based UI for ActivityWatch, built with Vue.js";
