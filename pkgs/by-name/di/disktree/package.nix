@@ -2,6 +2,7 @@
   lib,
   rustPlatform,
   fetchFromGitHub,
+  nix-update-script,
   pkg-config,
   desktop-file-utils,
   makeBinaryWrapper,
@@ -28,7 +29,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "tobi";
     repo = "disktree";
-    tag = "v${finalAttrs.version}";
+    rev = "v${finalAttrs.version}";
     hash = "sha256-9nwtw2Nho8PbSnClO/FHfRk1KrZq9NWU31pOVBefzxE=";
   };
 
@@ -88,6 +89,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     wrapProgram "$out/bin/disktree" \
       --prefix PATH : ${lib.makeBinPath [ gitMinimal ]}
   '';
+
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Disk usage treemap for finding and removing files";
