@@ -33,9 +33,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "tonyantony300";
     repo = "dashbeam";
-    # A tag is a valid rev. Using it here keeps nix-update from treating
-    # fetchFromGitHub's refs/tags/vX.Y.Z as changed on every no-op run.
-    rev = "v${finalAttrs.version}";
+    tag = "v${finalAttrs.version}";
     hash = "sha256-J+PJLdmEoEeVuBNUr12gdejQ5fRt/gJqkisBGzhi16A=";
   };
 
