@@ -2,39 +2,9 @@
 
 This directory came from nixpkgs PR
 [#576811](https://github.com/NixOS/nixpkgs/pull/576811) (`fcitx5-vinput: init
-at 2.4.2`), merged on 2026-12-01. The branch is that commit on
-`nixos-unstable` plus the fork-only commits listed below. Delete this file
-once the branch is only that delta.
-
-## Upstream-bound
-
-The first commit is a cherry-pick of the merged PR commit. `nixos-unstable`
-had not advanced past the merge when the branch was resynchronised, so the
-branch still carries it; once it does, a rebase drops the commit by patch-id
-and leaves only the fork-only commits.
-
-To resynchronise again, cherry-pick the merged commit onto the current
-`nixos-unstable`, then rebase the fork-only commits on top:
-
-```sh
-git fetch upstream
-git switch -c tmp/fcitx5-vinput-pr upstream/nixos-unstable
-git cherry-pick <the merged init commit>
-git rebase --onto tmp/fcitx5-vinput-pr <old upstream-bound tip> pkg/fcitx5-vinput
-```
-
-Using the PR tip as the base instead drags in everything `upstream/master` is
-ahead of `nixos-unstable` by; the commit has to be the PR's diff on unstable.
-Once `nixos-unstable` contains the merge, `git rebase upstream/nixos-unstable`
-drops the init commit by itself and leaves the fork-only ones.
-
-## Fork-only
-
-- **`rev` instead of `tag`.** CI runs `nix-update` 1.16.0, which compares
-  `package.rev or package.tag` with the feed's `vX`; `tag` makes every no-op
-  run look like an update. `rev = "vX"` fetches the same archive and
-  fixed-output path. Delete the commit when the CI pin prefers `tag` again.
-- **This file.**
+at 2.4.2`), merged on 2026-12-01. The package matches `nixos-unstable`; this
+file is the only fork-only delta and can be dropped when the branch is reset
+to upstream.
 
 ## When the next release lands
 
