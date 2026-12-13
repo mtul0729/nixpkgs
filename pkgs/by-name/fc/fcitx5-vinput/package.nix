@@ -25,7 +25,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "fcitx5-vinput" + lib.optionalString (!enableLocalAsr) "-lite";
-  version = "2.5.0";
+  version = "3.0.0";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -34,7 +34,7 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "fcitx5-vinput";
     repo = "fcitx5-vinput";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-T1DI9WXTWJ8pNbCa1JHbLyvbpt4oqaGtDb48cBsq89U=";
+    hash = "sha256-LeVg7PrZq8tr3GmGzM2oyIeBM6RYI4CFM+Ty0p7dBA0=";
   };
 
   nativeBuildInputs = [
