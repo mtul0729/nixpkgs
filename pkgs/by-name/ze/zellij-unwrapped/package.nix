@@ -52,8 +52,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # source before it updates `cargoHash`, which fails for rustPlatform packages, and
   # the probe's default patch fuzz can also mistake a patch for one that was merged
   # upstream and silently drop it. Drop this patch once a release contains the fix.
+  #
+  # remote-reconnect.patch is not upstreamed: zellij-terminal's remote transport
+  # ends its client loop when the WebSocket drops, so changing Wi-Fi networks kills
+  # the window while the session lives on the server. Rebase it on each bump.
   postPatch = ''
     patch -p1 < ${./wide-cursor.patch}
+    patch -p1 < ${./remote-reconnect.patch}
   '';
 
   env.LIBSSH2_SYS_USE_PKG_CONFIG = 1;
