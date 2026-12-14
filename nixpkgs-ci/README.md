@@ -8,8 +8,8 @@
 `master` 始终基于上游 `nixos-unstable`，只放 CI 文件和文档 —— 绝不放软件包代码。它可以有多条
 commit；CI 每小时把整个栈 rebase 到当前的 `nixos-unstable` 上。它只包含：
 
-- `.github/workflows/{ci-check,update,integrate}.yml` —— 仅有的启用中的 workflow；上游的每个
-  workflow 都已手工禁用
+- `.github/workflows/{ci-check,update,integrate,build-branch}.yml` —— 仅有的启用中的
+  workflow；上游的每个 workflow 都已手工禁用
 - `nixpkgs-ci/` —— 分支列表和本文档
 
 每个软件包都住在自己的 topic 分支上，从上游 `nixos-unstable` 切出，只新增或修改
