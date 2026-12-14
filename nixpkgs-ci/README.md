@@ -112,4 +112,4 @@ interval = "6h"
 - [`ci.md`](ci.md) —— 四个 workflow、更新频率、单元调度、测试、失败通知、缓存
 - [`usage.md`](usage.md) —— 新增/修复包、本地使用这个 fork、已知的坑
 - [`upstream.md`](upstream.md) —— 跟上游打交道：开 PR、在别人的 PR 上协调、开 issue
-- [`nixpkgs-conventions.md`](nixpkgs-conventions.md) —— 上游打包惯例的摘要，带指回原文的指针
+- [`nixpkgs-contributing.md`](nixpkgs-contributing.md) —— 上游贡献规则的摘要，带指回原文的指针

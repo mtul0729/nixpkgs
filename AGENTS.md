@@ -39,7 +39,7 @@
   [`nixpkgs-ci/usage.md`](nixpkgs-ci/usage.md)。开始前把本地 `master` rebase 到
   `origin/master`。
 - **新增或修改软件包：** 读 `pkgs/README.md`、`pkgs/by-name/README.md`、
-  [`nixpkgs-ci/nixpkgs-conventions.md`](nixpkgs-ci/nixpkgs-conventions.md) 和
+  [`nixpkgs-ci/nixpkgs-contributing.md`](nixpkgs-ci/nixpkgs-contributing.md) 和
   [`nixpkgs-ci/usage.md`](nixpkgs-ci/usage.md)；在独立 worktree 里从
   `upstream/nixos-unstable` 工作。
 - **设计或修改流水线：** 先读 [`nixpkgs-ci/README.md`](nixpkgs-ci/README.md)，确定改动服务
@@ -48,7 +48,7 @@
   `pkgs/by-name/` 里的同类用法对照，再决定是否需要变通。
 - **与上游打交道：** 开 PR、评论、review 或 issue 之前，读
   [`nixpkgs-ci/upstream.md`](nixpkgs-ci/upstream.md) 和
-  [`nixpkgs-ci/nixpkgs-conventions.md`](nixpkgs-ci/nixpkgs-conventions.md)。上游 PR 有自己的
+  [`nixpkgs-ci/nixpkgs-contributing.md`](nixpkgs-ci/nixpkgs-contributing.md)。上游 PR 有自己的
   base 和用途；`pkg/*` 是流水线的输入，不是 PR 分支。
 - **本地环境、git 和 workflow 操作：** 读
   [`nixpkgs-ci/usage.md`](nixpkgs-ci/usage.md)。常规构建由 CI 完成并填缓存；本地负责求值、
