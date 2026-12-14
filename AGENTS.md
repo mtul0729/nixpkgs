@@ -19,9 +19,9 @@
 `nixpkgs-ci/nixpkgs-conventions.md` 是上面这些文件里我们真正用到过的那部分的摘要，带指回原文的
 指针。它是地图，不是替代品：它和上游文件冲突时，以上游文件为准。
 
-文档已经覆盖的情形就照文档做。在确认文档里的机制确实存在之前，不要围绕一个工具（我们的或上游
-的）的限制去发明变通方案。工具行为同理：读 `--help` 或源码，不要假设。`nix-update` 不能 bump
-基于路径的 `src`，就是在两次错误猜测之后这样确认的。
+文档已经覆盖的情形直接照文档做。怀疑一个工具做不到某件事时，先把“做不到”当成待验证的假设：
+查文档里有没有现成机制，再读该版本的 `--help` 或源码确认实际限制。确认之后才围绕它设计变通
+方案；不要凭猜测改结构。
 
 这条规则也管**一个包怎么构建**，不只是怎么组织：
 
@@ -40,28 +40,41 @@
 
 ## 不变量
 
-- `master` 只放 CI 文件和文档，绝不放软件包代码。它可以有多条 commit；要紧的是它始终基于当前的
-  `nixos-unstable`，CI 每小时重建一次。正常追加 commit，不要靠 amend 维持单条。
-- 软件包代码永远不上 `master`。**一条 topic 分支一份源**：同一个 `package.nix`、同一个目录里的
-  `callPackage`、同一个上游 tarball 派生出来的属性都放同一条分支，分支内部再按
+流水线里只有三个会流动的对象：`nixos-unstable` 是基准，`pkg/<name>` 是经过构建验证的一份包变更，
+`integration` 是消费者实际引用的发布树。`master` 只承载生成和验证它们的 CI，不参与任何
+derivation。下面的规则都从这份分工，以及“缓存以 derivation 为键”推出来。
+
+- **缓存以 derivation 为键。** 版本号相同不等于同一个构建：输入、基线或依赖任何一项变了都会
+  产生新 derivation。缓存按 derivation 寻址，所以流水线和消费者都基于 `nixos-unstable`，才能
+  直接命中官方二进制缓存；fork 私有的依赖变体则会生成没有别人缓存的 derivation，依赖每次更新
+  都得重编，消费者也只能本地编译。默认配置能构建、能用就用默认；只有它确实不行时才覆盖，并
+  写明不覆盖会坏在哪。
+  约 170 MiB 不值得为 siyuan 的 OCR 从源码构建 onnxruntime（NixOS/nixpkgs#576868）。
+- **`master` 是 CI 的载体，不是发布物。** 它只放 CI 文件和文档，不放软件包代码，也不进入消费者
+  闭包；它可以有多条 commit，始终基于当前的 `nixos-unstable`，CI 每小时重建一次。正常追加
+  commit，不要靠 amend 维持单条。
+- **同一份源派生出的属性一起变，所以一条 topic 分支一份源。** 同一个 `package.nix`、同一个
+  目录里的 `callPackage`、同一个上游 tarball 派生出来的属性都放同一条分支，分支内部再按
   `[[branch.unit]]` 拆更新单元。`activitywatch` 一条带 6 个属性，`siyuan` 一条带
-  `siyuan`、`siyuan-server`、`siyuan-preview` 三个、两个 unit。不同源的包不要塞成一条，同源
-  的属性也不要拆到不同分支：源一动，它们必须一起动。
-- **topic 分支必须从流水线使用的分支（`nixos-unstable`）长出来**，不能从 `master` 长出来。
-  它不必跟在上游尖端：`update` 会基于那一次运行取到的 unstable 造一个私有 candidate，只有包
-  真的变了才推。发布时 `integrate` 把每个分支压成一条生成的 commit；它从不重写 topic 分支
-  自己的历史。
-- **`ci-failed` 是人的闸门。** 同一个 candidate 绝不自动重试，移动上游基线或更新兄弟包都不会让
-  它的 tag 失效。人要决定：改包、换基线，还是删 tag。分支的基线只在两种情况下自动移动：
+  `siyuan`、`siyuan-server`、`siyuan-preview` 三个、两个 unit。不同源的包塞成一条会让一次
+  源更新带着无关包移动；同源的属性拆开则会漏掉必须一起验证、一起移动的兄弟。
+- **topic 分支从流水线基线 `nixos-unstable` 长出来，不从 `master` 长出来。** 它不必跟在上游
+  尖端：`update` 会基于那一次运行取到的 unstable 造一个私有 candidate，只有包真的变了才推。
+  发布时 `integrate` 把每个分支压成一条生成的 commit；它从不重写 topic 分支自己的历史。
+- **`ci-failed` 记录一个 candidate 的失败决定，不是自动重试队列。** tag 的哈希覆盖包版本和
+  定义目录相对上游的有效 diff，不覆盖基线树或兄弟包；换一个 upstream commit 或更新另一个包
+  因此不会让决定失效。人要决定改包、换基线，还是删 tag。分支基线只在两种情况下自动移动：
   包更新成功，或者 rebase 冲突是上游 bump 了同一个包 —— 上游只动了
   `version`/`hash`/`rev`/`tag` 这类行，分支尖端更新，并且生成的 candidate 能构建。其他任何
   基线冲突都是人的决定。
-- **`integration` 只在构建之后发布。** 消费者钉的是这个分支，所以推送要留在 `nix-build` 之后：
-  缓存还没填满的 rev 会让每个消费者都去本地编译。构建失败时分支就停在最后一个构建成功的 rev，
-  下一个小时再试。
-- 个人文件放 `nixpkgs-ci/`。不要碰上游的 `ci/` 目录。
-- 上游每个 workflow 都已经是 `disabled_manually`。不要重新启用任何一个；`nixpkgs-ci` 是唯一
-  该跑的。
+- **`integration` 是 `integrate` 生成的发布分支，也是消费者唯一钉的分支。** 它把
+  `nixos-unstable` 与 `branches.toml` 里每个 topic 分支的有效 diff 合成一棵树，每个分支压成
+  一条 commit。被发布的 rev 必须已经在缓存里，因此 `integrate` 只在它携带的每个属性都构建成功
+  后才推进它；失败时停在最后一个构建成功的 rev，下一个小时再试。手工推它会绕过这个顺序，让
+  消费者去本地编译缓存还没填满的 rev。
+- **fork 自己的流水线文件与上游分开。** `master` 每小时 rebase 到 upstream，fork 的 CI 和文档
+  放 `nixpkgs-ci/`，不改上游的 `ci/`；上游 workflow 不按 topic 分支的形状运行，保持
+  `disabled_manually`，唯一启用的是 `nixpkgs-ci` 这一套。
 
 ## 在 master 上工作
 
@@ -86,13 +99,17 @@ git rebase origin/master
 当前的 `nixos-unstable` 上并 force-push 结果，所以推送被拒时先
 `git fetch origin master && git rebase origin/master` 再推。
 
+推回 `master` 的自动化必须用 `PUSH_TOKEN`：这一栈提交带着 `.github/workflows/`，而
+`GITHUB_TOKEN` 没有 `workflow` scope，遇到 workflow 改动会被 GitHub 拒绝。
+
 不要为了只留一条 commit 而把历史压平，也不要 amend 已发布的 commit。`nixpkgs-ci/` 和这个
 文件里每条规则都值得单独一条 commit；压平会丢掉“为什么”，重写远端 commit 意味着 force-push，
 而它已经让我们吃过 stale-lease 失败和丢掉一个上午的亏。
 
 ## 分支卫生
 
-往 topic 分支推任何东西之前，先看机器人会认为这个分支带了什么：
+机器人按 `nixos-unstable` 到分支尖端的 diff 决定一个分支携带什么，所以往 topic 分支推任何东西
+之前，先看它会看到什么：
 
 ```bash
 base=$(git merge-base upstream/nixos-unstable <branch>)
@@ -124,23 +141,27 @@ issue —— 在 [`nixpkgs-ci/upstream.md`](./nixpkgs-ci/upstream.md)；nixpkgs 
 的要求在 [`nixpkgs-ci/nixpkgs-conventions.md`](./nixpkgs-ci/nixpkgs-conventions.md)。动手之前
 两个都读。
 
+上游 PR 和 fork 的 CI 需要不同的 base：`pkg/*` 从 `nixos-unstable` 长出，供 `update`、
+`build-branch` 和 `integrate` 使用；上游 PR 从 `upstream/master` 长出。一个分支不可能同时服务
+两者，所以不把 `pkg/*` 推成 PR，也不把它 rebase 到 `upstream/master`；复制一份再换基。
+
 ## 新增或修改软件包
 
-1. 从 `upstream/nixos-unstable` 开始，只加 `pkgs/by-name/<shard>/<name>/`（`package.nix` 加
-   辅助文件）。绝不要把已有的 nixpkgs 包换个名字拷过来。
-2. 声明 `passthru.updateScript = nix-update-script { ... };`，否则机器人永远不会管这个包。
-   `extraArgs` 只在 feed 需要时加：标签列表被非版本 tag 污染时用 `--version-regex`，
-   跟 commit 时用 `--version=branch=<branch>`。
+1. 新包从 `upstream/nixos-unstable` 开始，只加 `pkgs/by-name/<shard>/<name>/`（`package.nix` 加
+   辅助文件）。已有包要改就在分支上改它原来的文件：换个名字拷一份会制造平行属性，
+   `<name>-git` 之类的属性还会直接遮蔽上游；update job 通过包目录 diff 发现变更，平行副本
+   也会让同一份源和它的更新出现两个地方。
+2. 更新机器人靠 `passthru.updateScript` 找源和更新，而且只推先在本次运行将使用的
+   `nixos-unstable` 上构建过的版本，所以声明
+   `passthru.updateScript = nix-update-script { ... };`。`extraArgs` 只在 feed 需要时加：标签
+   列表被非版本 tag 污染时用 `--version-regex`，跟 commit 时用 `--version=branch=<branch>`。
 
-   **不要手工 bump 版本。** 带着 update script 推分支，让 `update.yml` 去做：机器人对它将要在
-   其上构建的 `nixos-unstable` 跑 `nix-update`，只推它构建过的东西。在旧基线上本地算出来的
-   哈希，等上游一动就可能对不上 —— cargo 更新会改变 vendor staging 的哈希，然后构建挂在一个
-   没人碰过的值上。
-
-   例外是同时改变了构建方式的 bump —— 新依赖、不同的构建系统、需要重新生成的 patch。机器人做
-   不了这种编辑，所以手工改；这时哈希要在 CI 会用的基线上算（先 fetch `nixos-unstable` 并
-   rebase 上去），不是在 checkout 碰巧所在的基线上算。
-3. 三项都要验证：
+   由此不要手工 bump 版本：在旧基线上算出的哈希可能和新 unstable 对不上 —— cargo 更新会改变
+   vendor staging 的哈希，然后构建挂在一个没人碰过的值上。带着 update script 推分支，让
+   `update.yml` 做。只有同时改变了构建方式的 bump —— 新依赖、不同的构建系统、需要重新生成的
+   patch —— 机器人才做不了；这时手工改，并先 fetch、rebase 到 `nixos-unstable`，在 CI 会用的
+   基线上算哈希。
+3. 求值、构建和（Rust）更新所需的哈希都要验证：
 
    ```bash
    nix-instantiate --eval --strict --option allow-import-from-derivation false -A <pkg>.drvPath
@@ -148,12 +169,21 @@ issue —— 在 [`nixpkgs-ci/upstream.md`](./nixpkgs-ci/upstream.md)；nixpkgs 
    nix-instantiate --eval --strict --raw -A <pkg>.cargoDeps.vendorStaging.outputHash  # Rust
    ```
 
-4. **分支已经存在于 fork 之后**，才把它加进 `master` 上的 `nixpkgs-ci/branches.toml` ——
-   `integrate` 会 fetch 表里的每个分支，缺一个就硬失败。一次 `nix-update` 会一起重写多个属性
-   时，用 `[[branch.unit]]`。
+   第一条是流水线的硬条件：`nixpkgs-review` 在关闭 IFD 求值时会静默丢掉需要 IFD 的属性
+   （无警告，退出码 0），所以它永远不会进缓存。常见原因是从 `src` 里读 lockfile
+   （`cargoLock.lockFile = "${finalAttrs.src}/..."`）；用 `cargoHash` 这类固定输出。
+
+   `pkg/*` 上的 `doCheck = false` 是 fork 有意选择的测试边界：这些分支只负责产出 fork 和缓存
+   能用的包，上游测试常需要沙箱没有的桌面或宿主能力。它不许可掩盖构建失败 —— derivation、
+   IFD、安装内容和可运行程序仍必须过。构建失败就保留分支并报告，不关检查让它变绿；为上游 PR
+   准备的测试则在单独 PR 分支按上游要求跑，见 `nixpkgs-ci/ci.md` 的 *`pkg/` 分支上的测试*。
+4. `integrate` 会 fetch `branches.toml` 里的每个分支，缺一个就硬失败，所以分支先存在于 fork，
+   再加进 `master` 上的 `nixpkgs-ci/branches.toml`。一次 `nix-update` 会一起重写多个属性时，
+   用 `[[branch.unit]]`。
 5. 推分支，然后 `gh workflow run update.yml -R mtul0729/nixpkgs -f only=<branch>`。
 
-推的时候不要碰远端配置：
+推送不改 remote 配置：token 只放在这一次命令的 URL 里，不写进各 worktree 共享的
+`.git/config`：
 
 ```bash
 git push --force-with-lease=refs/heads/<branch>:<old sha> \
@@ -176,24 +206,6 @@ git push --force-with-lease=refs/heads/<branch>:<old sha> \
   1.16.0 期间用 `rev = "v${version}"`，不要用 `tag = ...`。`tag` 的写法会把 `refs/tags/vX`
   暴露成 `rev`，1.16.0 拿它和 feed 的 `vX` 比较，于是每次空跑都当成变了。见
   `nixpkgs-ci/ci.md` 的 *update*。
-
-## 硬性禁止
-
-- **不许 import-from-derivation。** `nix eval --option allow-import-from-derivation false`
-  必须能产出 `.drvPath`。需要 IFD 的包会被 `nixpkgs-review` 静默丢掉（无警告，退出码 0），
-  永远进不了缓存。常见原因是 `cargoLock.lockFile = "${finalAttrs.src}/..."`；用 `cargoHash`。
-- **不许新增遮蔽上游的属性名。** 要改已有的包，就在分支上改它；机器人能看到这些，因为 update
-  job 用 `--diff-filter=AM` 做 diff。不要加平行的 `<name>-git` 属性。
-- **绝不手工推 `integration`**，也绝不用 `GITHUB_TOKEN` 推 `master` —— 那需要 `PUSH_TOKEN`。
-- **绝不关掉检查来掩盖构建失败。** 包构建不了，就原样留着分支并报告。`doCheck = false` 是
-  `pkg/*` 分支上有意为之的 fork 政策，见 `nixpkgs-ci/ci.md` 的 *`pkg/` 分支上的测试*。
-  PR 分支必须满足上游的测试要求。
-- **绝不把 `pkg/*` 分支变成 PR 分支** —— 不原样推，也不 rebase 到 `upstream/master` 上再推。
-  复制一份（见 *与上游打交道*）。
-- **不要为了缩小闭包去覆盖依赖的构建选项。** 没有别的包消费的变体无法共享缓存好的 derivation，
-  等于对这个依赖做一次完整的源码构建，每次依赖更新都重来，而且 Hydra 没有缓存的地方还得本地
-  编译。~170 MiB 不值得为 siyuan 的 OCR 从源码构建 onnxruntime（NixOS/nixpkgs#576868）。
-  默认配置能构建、能用就用默认；只有在它不行时才覆盖，并写明不覆盖会坏在哪。
 
 ## 改软件包的形态是最后手段
 
@@ -235,13 +247,13 @@ git push --force-with-lease=refs/heads/<branch>:<old sha> \
   （`remote.upstream.fetch = +refs/heads/nixos-unstable:refs/remotes/upstream/nixos-unstable`），
   否则普通的 `git fetch --all` 会拉下约 290 个上游分支。本地配置用 `git config --local` 设，
   绝不手改 `.git/config`。
-- **构建属于 CI；不要在本地编译。** `nixpkgs-ci` 构建分支声明的每个属性，并把结果放进
-  `mtul.cachix.org`，所以本地工作是求值，不是构建。某个 store path 本应已经存在的地方，
-  `nix-build … --max-jobs 0` 能证明它：它会 substitute 或者失败，而不是悄悄开始本地构建。
-  路径不存在就触发 workflow —— 不要退回去编译。
+- **构建交给 CI，结果才进入缓存。** `nixpkgs-ci` 构建分支声明的每个属性，并把结果放进
+  `mtul.cachix.org`，所以本地工作是求值和确认结果已在缓存里。某个 store path 本应已经存在的
+  地方，`nix-build … --max-jobs 0` 会 substitute 或者失败，而不会悄悄开始本地构建；路径不存在
+  就触发 workflow，不在这里编译。
 - 上游 `master` 不参与流水线：一切都基于 `nixos-unstable`。只有准备上游 PR 时，才 fetch 或
   diff 它，用来确认改动是否已经落地。
-- 不要 clone 仓库（4 GB 历史）；第二个工作副本用 `git worktree add`，它共享对象库。
+- 仓库有 4 GB 历史，克隆会把它再复制一份；第二个工作副本用 `git worktree add`，它共享对象库。
 
 ## 使用 git
 
@@ -250,13 +262,15 @@ git push --force-with-lease=refs/heads/<branch>:<old sha> \
 - **先想清楚范围，再找 sha。** `upstream/nixos-unstable..pkg/<name>` 表示“这个分支在它的
   base 之上加了什么”，fetch 之后仍然成立；抄下来的 commit id（如 `09063bd1`）是冻结的位置，
   会过期。
-- **推送。** 新分支用显式 refspec 推，保留本地名字：
-  `git push origin HEAD:refs/heads/pkg/<name>`。rebase 之后更新已有分支，用
-  `--force-with-lease=refs/heads/<name>:<old sha>`，绝不用裸 `--force`。分支在远端存在而
-  本地没有，先 `git fetch origin <branch>`。
+- **推送要限定在你看过的远端状态上。** 新分支用显式 refspec 推，保留本地名字：
+  `git push origin HEAD:refs/heads/pkg/<name>`。rebase 之后更新已有分支时，机器人可能已经移动
+  过尖端；`--force-with-lease=refs/heads/<name>:<old sha>` 只覆盖你 fetch 并检查过的那个旧值，
+  裸 `--force` 会丢掉你看不见的更新。分支在远端存在而本地没有，先
+  `git fetch origin <branch>`。
 - **rebase 到新 base。** `git rebase --onto upstream/nixos-unstable <old base> pkg/<name>`，
-  或者分支本来就基于该尖端时直接 `git rebase upstream/nixos-unstable`。尖端已经作为 PR 发布
-  过的分支，绝不在不用上面的 force-with-lease 形式的情况下 rebase。
+  或者分支本来就基于该尖端时直接 `git rebase upstream/nixos-unstable`。尖端已经对应一个已发布
+  的 PR commit 时，rebase 会改写远端历史；推送时用上面的 force-with-lease 形式，让本地旧 sha
+  与远端尖端核对。
 - **查语法，不要背。** `git help <command>` 才是权威。
 
 ## 验证一次运行
