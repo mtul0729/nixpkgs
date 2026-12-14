@@ -1,106 +1,92 @@
-# nixpkgs conventions
+# nixpkgs 惯例
 
-What nixpkgs requires, where it is written down, and which of it is checked by a machine. This
-file is the map; upstream is the territory. Where they disagree, upstream wins and this file is
-wrong.
+nixpkgs 要求什么、写在哪里、其中哪些由机器检查。这个文件是地图；上游才是疆域。两者冲突时，
+上游赢，这个文件错。
 
-How the fork sends things upstream (PRs, comments, issues, disclosure) is a separate concern:
-[`upstream.md`](./upstream.md).
+fork 怎么把东西发给上游（PR、评论、issue、披露）是另一件事：
+[`upstream.md`](./upstream.md)。
 
-## Where the rules live
+## 规则住在哪里
 
-- `CONTRIBUTING.md` — commits, branches, backports, PRs, reviews, the automation/AI policy.
-- `pkgs/README.md` — packaging: naming, versioning, meta, fetchers, patches, tests, update
-  scripts, removals. It also carries the reviewer checklists (`:1167` for updates, `:1233` for
-  new packages).
-- `pkgs/by-name/README.md` — what living in `pkgs/by-name/` obliges you to do.
-- `doc/hooks/` — which phases each setup hook already provides.
-- `doc/languages-frameworks/` — the conventions of each ecosystem.
-- `maintainers/README.md` — maintainer entries and teams.
-- `.github/PULL_REQUEST_TEMPLATE.md` — the shape of a PR body.
+- `CONTRIBUTING.md` —— commit、分支、backport、PR、review，以及 automation/AI 政策。
+- `pkgs/README.md` —— 打包：命名、版本、meta、fetcher、patch、测试、update script、移除。
+  它还带着 reviewer 清单（更新是 `:1167`，新包是 `:1233`）。
+- `pkgs/by-name/README.md` —— 住在 `pkgs/by-name/` 里意味着什么义务。
+- `doc/hooks/` —— 每个 setup hook 已经提供哪些 phase。
+- `doc/languages-frameworks/` —— 每个生态的惯例。
+- `maintainers/README.md` —— maintainer 条目和团队。
+- `.github/PULL_REQUEST_TEMPLATE.md` —— PR 正文的形状。
 
-Read the relevant one before acting, not after a reviewer points at it. Everything below is a
-summary of those files, and a summary goes stale.
+动手之前先读相关的那一份，不要等 reviewer 指出来才读。下面全部是那些文件的摘要，而摘要会过期。
 
-## What a package has to satisfy
+## 一个软件包必须满足什么
 
-Marks: `[vet]` = nixpkgs-vet fails the PR, `[CI]` = some workflow fails, `[review]` = a human
-has to catch it.
+标记：`[vet]` = nixpkgs-vet 会让 PR 失败，`[CI]` = 某个 workflow 会失败，
+`[review]` = 得靠人抓。
 
-- **Path and naming.** `pkgs/by-name/<two-letter-lower-prefix>/<attr-name>/package.nix`; the
-  directory name is the attribute name. Do **not** add it to `all-packages.nix`; split files
-  only inside its own directory; only top-level, `callPackage`-able packages live here. `[vet]`
-- **New packages set `__structuredAttrs = true;` and `strictDeps = true;`.** `[vet]` — and it
-  reports them one at a time, so fixing the first does not mean the second is not coming. Some
-  builders already set `strictDeps` (`buildRustPackage` does, which is why dashbeam passed with
-  only the first one); plain `mkDerivation` sets neither.
+- **路径与命名。** `pkgs/by-name/<两位小写前缀>/<attr-name>/package.nix`；目录名就是属性名。
+  **不要**加进 `all-packages.nix`；拆出来的文件只能放它自己的目录里；只有顶层、能被
+  `callPackage` 的包住在这里。`[vet]`
+- **新包要设 `__structuredAttrs = true;` 和 `strictDeps = true;`。** `[vet]` —— 而且它一次
+  只报一个，所以修好第一个不代表第二个不会来。有些 builder 已经设了 `strictDeps`
+  （`buildRustPackage` 就是，所以 dashbeam 只报第一个就过了）；纯 `mkDerivation` 两个都不设。
 
-  What they change, so the rule is not cargo-culted: `__structuredAttrs` passes the attributes to
-  the builder as JSON instead of flattening them into environment variables, so lists stay lists
-  and values containing spaces survive. `strictDeps` stops target-platform dependencies from
-  being visible at build time; without it they are, which is why a tool in the wrong input list
-  silently works and why cross builds break. Both default to off for a native build
-  (`make-derivation.nix:355`), so turning them on can break a package that came to rely on the
-  old behaviour — rebuild after adding them, do not assume.
-- **No import-from-derivation.** `[review]`, and `nixpkgs-review` drops such packages silently,
-  so the failure looks like success.
-- **No network at build time.** Everything has to arrive through a nixpkgs fetcher. `[CI]`: the
-  sandbox fails the build.
-- **`meta`, complete.** `description`, `license`, `maintainers` (required for a new package),
-  `platforms`, `mainProgram` when there is one, `sourceProvenance` when it is not built from
-  source. `[review]`
-- **Versioning.** Starts with a digit. No tag to point at: `<version>-unstable-YYYY-MM-DD`.
+  它们改了什么，免得这条规则变成照猫画虎：`__structuredAttrs` 把属性以 JSON 传给 builder，
+  而不是摊平成环境变量，所以列表还是列表，带空格的值能活下来。`strictDeps` 让目标平台的依赖
+  在构建时不可见；没有它它们就可见，这正是放错输入列表的工具能静默工作的原因，也是交叉构建会
+  坏的原因。原生构建时两者默认都关（`make-derivation.nix:355`），所以打开它们可能弄坏一个
+  已经依赖旧行为的包 —— 加上之后要重建，不要假设。
+- **不许 import-from-derivation。** `[review]`，而且 `nixpkgs-review` 会静默丢掉这种包，
+  所以失败看起来像成功。
+- **构建时不许联网。** 一切都必须通过 nixpkgs 的 fetcher 到达。`[CI]`：sandbox 会让构建失败。
+- **`meta` 要完整。** `description`、`license`、`maintainers`（新包必需）、`platforms`、
+  有的话 `mainProgram`、不是从源码构建时 `sourceProvenance`。`[review]`
+- **版本。** 以数字开头。没有 tag 可指：`<version>-unstable-YYYY-MM-DD`。`[review]`
+- **源与哈希。** nixpkgs fetcher、`sha256`，GitHub 用完整 commit 哈希。`[review]`，另外哈希
+  错了构建会失败。
+- **Patch。** 上游可达的东西一律走 `fetchpatch2`；vendored 的 `.patch` 只用于 Nix 特有的修复，
+  并在注释里说明。`[review]`
+- **测试。** `passthru.tests`；库需要一个依赖它的包或一个最小测试。`[review]`
+- **更新。** `passthru.updateScript`，否则机器人只能猜。`[review]`
+- **格式。** nixfmt。`[CI]`（treefmt）。
+- **移除。** 删掉目录和 `all-packages.nix` 条目，留一个带日期和原因的 `throw` 别名 ——
+  而且不写 release note；别名就是那条 note。`[review]`
+- **注释解释这个包，不解释规则。** 一条注释靠说明*这个*包为什么做不寻常的事来挣得位置：
+  一个 patch、一个 flag、一个变通。 “新包必需，nixpkgs-vet 会检查”是规则 —— 它住在文档里，
+  规则一变就过期，在 reviewer 眼里是噪音。复述代码的注释同理。`[review]`
+
+## 一条 commit 和一个 PR 必须满足什么
+
+- **Subject。** `<pkg>: <old> -> <new>` / `init at <version>` / `<what>`，结尾不加句号，
+  body 写原因（bump 要写出两个版本并链接 changelog）。`[review]`
+- **一条 commit 一个逻辑单元。** `maintainers: add <handle>` 是单独一条 commit，并且排在最前。
   `[review]`
-- **Sources and hashes.** nixpkgs fetchers, `sha256`, and a full commit hash for GitHub.
-  `[review]`, plus the build fails on a wrong hash.
-- **Patches.** Anything reachable upstream goes through `fetchpatch2`; a vendored `.patch` is
-  only for Nix-specific fixes, and says so in a comment. `[review]`
-- **Tests.** `passthru.tests`; a library needs a dependent or a minimal test. `[review]`
-- **Updates.** `passthru.updateScript`, or the bot has to guess. `[review]`
-- **Formatting.** nixfmt. `[CI]` (treefmt).
-- **Removals.** Delete the directory and the `all-packages.nix` entry, leave a `throw` alias
-  with a date and a reason — and no release note; the alias is the note. `[review]`
-- **Comments explain this package, not the rules.** A comment earns its place by saying why *this*
-  package does something unusual: a patch, a flag, a workaround. "Required for new packages,
-  nixpkgs-vet checks it" is a rule — it lives in the documentation, it goes stale when the rule
-  changes, and to a reviewer it is noise. A comment that restates the code is the same.
-  `[review]`
+- **Base 分支。** `master`，除非是大规模重建（500+ 次重建：考虑 `staging`；1000+：`staging`），
+  或者它重建所有 NixOS 测试（`staging-nixos`）。backport 是合并之后的单独一步。`[CI]` 会
+  标出重建规模；选择权在你。
+- **PR 正文。** 用上游模板，如实勾选。`[review]`
+- **Review。** 评论默认不阻塞；只有 *Request changes* 阻塞。每条建议在合并前要么应用，要么
+  明确拒绝。`[review]` —— 这是合并闸门。
+- **Maintainer 条目。** 添加它的 commit 必须 GPG 签名，`githubId` 必须和 handle 一致；
+  GitHub 的 “Verified” 徽章不够。`[review]`
 
-## What a commit and a PR have to satisfy
+## 让我们多跑一轮的四件事
 
-- **Subject.** `<pkg>: <old> -> <new>` / `init at <version>` / `<what>`, no trailing period, body
-  says why (a bump names both versions and links the changelog). `[review]`
-- **One logical unit per commit.** A `maintainers: add <handle>` entry is its own commit and
-  comes first. `[review]`
-- **Base branch.** `master`, unless it is a mass rebuild (500+ rebuilds: consider `staging`;
-  1000+: `staging`), or it rebuilds all NixOS tests (`staging-nixos`). Backports are a separate
-  step after the merge. `[CI]` labels the rebuild size; the choice is yours.
-- **PR body.** Built from upstream's template, ticked honestly. `[review]`
-- **Review.** Comments are non-blocking by default; only *Request changes* blocks. Every
-  suggestion gets applied or explicitly declined before merge. `[review]` — this is the merge
-  gate.
-- **Maintainer entries.** The adding commit must be GPG-signed and the `githubId` must match the
-  handle; GitHub's "Verified" badge is not enough. `[review]`
+这三条都在上面的文件里，都是因为没读而漏掉的：
 
-## The four that cost us a round trip
+1. `cargo-tauri.hook` 已经会安装 bundle —— 手写 `installPhase` 意味着它自己的安装步骤被指向
+   了错误的目录（`buildAndTestSubdir` 没设）。
+2. nixpkgs 里没有别的包手工解包 `.deb`：70 个包用 `cargo-tauri`，0 个用 `dpkg-deb`。
+   没人用过的技巧是一个诊断，不是一种技术。
+3. 新的 by-name 包需要 `__structuredAttrs = true;` 和 `strictDeps = true;`。nixpkgs-vet 会
+   说，但一次报一个。
+4. 绕过构建的某个行为之前，先找上游已经提供的开关。`fcitx5-vinput` 把 sherpa-onnx 和
+   onnxruntime 的库拷进 `$out`，因为它的 `VINPUT_RUNTIME_MODE` 默认是 `bundled`；同一个
+   CMakeLists 里就声明了 `system`
+   （`set_property(CACHE VINPUT_RUNTIME_MODE PROPERTY STRINGS system bundled)`）。我们却先
+   装上再删掉。同一个文件还带着 `VINPUT_FETCH_CLI11` 和 `VINPUT_FETCH_NLOHMANN_JSON`，
+   这就是用配置而不是打 patch 满足“构建时不联网”的方式。
 
-All three were in the files above and were missed by not reading them:
-
-1. `cargo-tauri.hook` already installs the bundle — a hand-written `installPhase` meant its own
-   install step was pointed at the wrong directory (`buildAndTestSubdir` was unset).
-2. Nothing else in nixpkgs unpacked a `.deb` by hand: 70 packages use `cargo-tauri`, 0 use
-   `dpkg-deb`. A trick nobody else uses is a diagnosis, not a technique.
-3. New by-name packages need `__structuredAttrs = true;` and `strictDeps = true;`. nixpkgs-vet
-   says so, one per run.
-4. Before working around what a build does, look for the switch upstream already has.
-   `fcitx5-vinput` copies the sherpa-onnx and onnxruntime libraries into `$out` because its
-   `VINPUT_RUNTIME_MODE` defaults to `bundled`; `system` is declared in the same CMakeLists
-   (`set_property(CACHE VINPUT_RUNTIME_MODE PROPERTY STRINGS system bundled)`). We installed and
-   then deleted them instead. The same file also carries `VINPUT_FETCH_CLI11` and
-   `VINPUT_FETCH_NLOHMANN_JSON`, which is how "no network at build time" is satisfied by
-   configuration rather than by patching.
-
-The general form of all four: **read the build system (`doc/hooks/`, the upstream CMake/Make
-file), grep `pkgs/by-name` for the same kind of package, and check the by-name list before
-calling a package done** — before concluding that anything is impossible, or that deleting it
- afterwards is the way.
+这四条的通用形式：**读构建系统（`doc/hooks/`、上游的 CMake/Make 文件），grep `pkgs/by-name`
+里的同类包，宣告一个包完成之前先看 by-name 列表** —— 在下结论说某件事不可能之前，或者在
+认定“事后再删掉”是唯一办法之前。
