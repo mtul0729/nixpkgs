@@ -2,6 +2,10 @@
 # nixos-unstable 上，拼成 integration 分支 —— sysadmin 引的就是它，所以这里列出的每个
 # 分支都会进到系统里那份 nixpkgs。
 #
+# 一条分支对应一份源：一个 package.nix、一个目录的 callPackage 调用，或一个上游 tarball。
+# 由它派生出来的属性都放这条分支，分支内部再按更新单元拆分 —— 分支边界不是包数：
+# activitywatch 一条带 6 个属性，siyuan 一条带 3 个属性、其中两个 unit。
+#
 # 一个 [[branch]] 表就是一个分支。数组顺序有意义，后面的分支可以依赖前面的。
 # name 是分支名。update（可选，默认 true）控制是否运行 nix-update：设成 false
 # 后这个分支不自动升级，但仍会 rebase、参与 integration，并照常做基线冲突检查。
