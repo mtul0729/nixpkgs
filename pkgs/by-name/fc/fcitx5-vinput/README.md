@@ -2,11 +2,13 @@
 
 This directory came from nixpkgs PR
 [#576811](https://github.com/NixOS/nixpkgs/pull/576811) (`fcitx5-vinput: init
-at 2.4.2`), merged on 2026-12-01. The package matches `nixos-unstable`; this
-file is the only fork-only delta and can be dropped when the branch is reset
-to upstream.
+at 2.4.2`), merged on 2026-12-01. The branch is currently at 3.0.1 and carries
+the changes proposed in PR
+[#602165](https://github.com/NixOS/nixpkgs/pull/602165). This README is the
+fork-only documentation and can be dropped when the branch is reset to
+upstream.
 
-## When the next release lands
+## Audio backend since 2.5.0
 
 Upstream `main` dropped the native PipeWire capture backend and the `wpctl`
 output-ducking call in favour of a single libpulse client (issue `#796`, PR
@@ -27,3 +29,27 @@ detection cannot fall back.
 `buildInputs`, and `pipewire`, `openssl`, `cli11` and `nlohmann_json` are gone
 (upstream's `flake.nix` uses `libpulseaudio`; `cmake/Dependencies.cmake` asks
 pkg-config for `libpulse`).
+
+## Packaging compared with upstream 3.0.1
+
+Checked against upstream tag `v3.0.1`
+(`72865a6daedecf8f9151669d7696fb22ff97eaae`). The Nixpkgs package deliberately
+does not copy the upstream flake verbatim:
+
+- `qt6.qttools` is required. CMake only generates and installs `zh_CN.qm` when
+  Qt Linguist tools or `lrelease` are found. Upstream's own flake and the Arch,
+  Fedora and openSUSE packages also depend on the Qt translation tools.
+- `VINPUT_RUNTIME_MODE=system` links sherpa-onnx and onnxruntime from nixpkgs.
+  Upstream's flake leaves the CMake default `bundled`, which copies the runtime
+  libraries into the output.
+- The wrapper adds only Python 3 and `libopus`. Upstream's flake also exports
+  `libevdev`, `openssl`, `systemdLibs` and three `VINPUT_*_PATH` variables. At
+  3.0.1 the source does not read the three variables or load `libevdev`/`openssl`
+  directly; the other linked libraries use the package RPATH.
+- Upstream also builds IBus and separate lite attributes. This package exposes
+  `fcitx5-vinput` and parameterizes local ASR with `enableLocalAsr`; it does not
+  expose separate lite or IBus attributes.
+
+The remaining flag differences do not change this package: Nixpkgs' CMake hook
+sets `BUILD_TESTING=OFF` when `doCheck` is unset, and CMake's relative udev
+install path resolves to `$out/lib/udev/rules.d`.
