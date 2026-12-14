@@ -63,7 +63,7 @@ on:
 
 permissions:
   contents: write
-  # 清理 ci-probe 分支时要按 run 的创建时间判断保留哪些；只要读 run 列表。
+  # 清理 ci-probe ref 时要按 run 的创建时间判断保留哪些；只要读 run 列表。
   actions: read
   # 包推不动的时候要在 fork 上开/更新 issue —— 日志里的 annotation 通知不到任何
   # 人（job 还是绿的，GitHub 不发邮件），issue 是这条腿上唯一能说话的通道。
@@ -88,10 +88,10 @@ jobs:
           sparse-checkout: nixpkgs-ci
           sparse-checkout-cone-mode: false
 
-      # 探针分支是事故现场，不是长期状态。只有没跑成功的 run（失败、取消、
+      # 探针 ref 是事故现场，不是长期状态。只有没跑成功的 run（失败、取消、
       # 还在跑）需要留着取证，按创建时间保留最近 72 小时；成功的 run 下一轮就
       # 清掉。清理失败只警告，不能让取证代码挡住真正的升级。
-      - name: Prune probe branches
+      - name: Prune probe refs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -113,17 +113,25 @@ jobs:
           rm -f "$recent"
 
           mapfile -t refs < <(
-            timeout 30 git ls-remote --heads "https://github.com/$FORK.git" \
-              'refs/heads/ci-probe/*' | awk '{print $2}'
+            timeout 30 git ls-remote --refs "https://github.com/$FORK.git" \
+              'refs/ci-probe/*' 'refs/heads/ci-probe/*' | awk '{print $2}'
           )
 
           doomed=()
           kept=0
           for ref in "${refs[@]}"; do
-            rest=${ref#refs/heads/ci-probe/}
+            case "$ref" in
+              refs/heads/ci-probe/*)
+                # 旧版本把探针存成了 branch。迁移后的清理可以立即删掉这些
+                # 分支；它们已经不再代表任何有用途的 ref。
+                doomed+=("$ref")
+                continue
+                ;;
+              refs/ci-probe/*) ;;
+              *) continue ;;
+            esac
+            rest=${ref#refs/ci-probe/}
             run=${rest%%/*}
-            # 旧的平分支没有 run id，本来就无法和新的 <run-id>/<branch> 共存；
-            # 没有对应 run 的分支已经无法再解释，跟着一起清掉。
             if [[ "$run" =~ ^[0-9]+$ ]] && [[ -n "${KEEP[$run]:-}" ]]; then
               kept=$((kept + 1))
               continue
@@ -131,7 +139,7 @@ jobs:
             doomed+=("$ref")
           done
 
-          echo "probe branches: keep $kept (unfinished runs), prune ${#doomed[@]}"
+          echo "probe refs: keep $kept (unfinished runs), prune ${#doomed[@]}"
           if [ ${#doomed[@]} -eq 0 ]; then
             exit 0
           fi
@@ -261,17 +269,16 @@ jobs:
           # 十秒一行，并记下常驻内存最大的几个进程：rustc 还是链接器一眼可辨。
           #
           # 但这些都写在步骤日志里，而 runner 被回收时 GitHub 拿不到日志：三次事故
-          # 全是 BlobNotFound，死因跟着机器一起消失。所以采样同时往 ci-probe/<branch>
-          # 分支推（ci-probe/* 不触发任何 workflow），机器没了证据还在。
+          # 全是 BlobNotFound，死因跟着机器一起消失。所以采样同时往
+          # refs/ci-probe/<run-id>/<branch> 推（自定义 ref 不触发任何 workflow），
+          # 机器没了证据还在。它不是 branch：GitHub 不会把它列进 Branches，
+          # 默认 fetch 也不会把它带下来。
           #
-          # 分支名必须带上 run id：每个 run 都从空仓库开始，如果共用一条分支，
+          # 路径必须带上 run id：每个 run 都从空仓库开始，如果共用同一个 ref，
           # 下一个 run 第一次推送就会把上一个（死掉的）run 的现场覆写掉，证据仍然
           # 跟着一起没。按 run 分开后，两个 run 互不影响，读不完也不会被顶掉。
-          # run id 放在 branch 前面：Git 的 ref 是文件路径，旧的平分支
-          # ci-probe/pkg-codex 和 ci-probe/pkg-codex/<run-id> 不能共存，后者的
-          # push 会以 cannot lock ref 失败。
           probe_dir=$(mktemp -d)
-          probe_ref="ci-probe/$GITHUB_RUN_ID/$(printf '%s' "$BRANCH" | tr '/' '-')"
+          probe_ref="refs/ci-probe/$GITHUB_RUN_ID/$(printf '%s' "$BRANCH" | tr '/' '-')"
           probe_lock="$probe_dir.lock"
           build_log=/tmp/build.log
           probe_start=$(date +%s)
@@ -353,7 +360,7 @@ jobs:
               # 了 —— 这正是 16:37:27 之后那 47 分钟空白没能回答的问题。
               for attempt in 1 2; do
                 timeout 10 git -C "$probe_dir" push -q --force origin \
-                  "HEAD:refs/heads/$probe_ref" 2>/dev/null && return 0
+                  "HEAD:$probe_ref" 2>/dev/null && return 0
                 printf '[probe] %s push failed (attempt %s)\n' \
                   "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$attempt" \
                   | tee -a "$probe_dir/stages.txt"
