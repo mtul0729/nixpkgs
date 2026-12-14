@@ -36,6 +36,21 @@ systemd-run --user --quiet --pipe --wait --collect bash -c \
 
 编辑和 `nix build` 不受这个限制影响。
 
+## 交给人 review
+
+改动已经是某个 worktree 里的普通文件时，直接给出那个 worktree 和全部待读文件的绝对路径。
+如果改动只在分支或提交里，先用 `git worktree list` 查是否已有可用的工作区；没有就为待审
+commit 建一个 detached worktree，避免和分支或 CI 争用检出：
+
+```bash
+git worktree add --detach ../review-<topic> <commit>
+git -C ../review-<topic> status --short
+```
+
+多个待读文件一次列全，由用户用自己的编辑器打开。不要默认把完整文件导出到 `/tmp`：副本脱离
+worktree，看不到真实 diff、相对路径的 import 和相邻文件，也容易在后续改动后过期。`git show`
+用来查一次提交改了什么，不用来替代完整文件的阅读界面。
+
 ## 构建与缓存
 
 **常规构建属于 CI。** `nixpkgs-ci` 构建分支声明的每个属性并放进 `mtul.cachix.org`，本地
