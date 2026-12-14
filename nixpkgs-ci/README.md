@@ -67,8 +67,9 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 
 ![分支类别示意：pkg/* 一条分支一份源，integration 按 branches.toml 的顺序压平](branch-topology.svg)
 
-分支清单只有一份，在 `branches.toml`（字段见下）：每个分支的来由写在它旁边的注释里，成篇的
-背景放在 `nixpkgs-ci/notes/`。`master` 和 `integration` 的写法见上面的 *模型*。
+分支清单只有一份，在 `branches.toml`（字段见下）：每个分支的来由写在它旁边的注释里；成篇的、
+只对某个包有意义的记录放 `nixpkgs-ci/notes/`，可写可不写。`master` 和 `integration` 的写法
+见上面的 *模型*。
 
 分支不必追上游尖端：`update` 每轮把它 rebase 到当次运行取到的 `nixos-unstable`，所以落后
 不等于要 merge。
@@ -92,15 +93,6 @@ interval = "6h"
   `all-packages.nix` 里的同源属性需要点名。
 - `update = false` 关掉 `nix-update`，但仍会 rebase、求值、参与 `integration`。
 - 更新单元、间隔和属性不能重复的规则见下面的 *更新频率*。
-
-一个包的工作从 `nixpkgs-ci/notes/` 开始，一行一个文件。每条笔记是那一行的入口：分支携带什么、
-已经试过什么、下一步是什么。
-
-| 笔记 | 什么时候读 |
-| --- | --- |
-| [`notes/sherpa-onnx.md`](notes/sherpa-onnx.md) | 动 `pkg/sherpa-onnx`、它的上游 PR，或 CMake FetchContent 归档列表时 |
-| [`notes/siyuan.md`](notes/siyuan.md) | 动 `pkg/siyuan`、桌面/服务端拆分，或 OCR 资源时 |
-| [`notes/audacious-gtk.md`](notes/audacious-gtk.md) | 重新捡起 GTK 后端的工作时 |
 
 `pkg/helix` 是有意做成增量的。nixpkgs 的 `steelix` 复用 `helix.defaultGrammarsOverlay`，
 它本身也基于 `helix-unwrapped` 构建。在这个 fork 里改这两个包中的任何一个，都会改变 `steelix`
