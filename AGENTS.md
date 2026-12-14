@@ -59,68 +59,15 @@
 - 上游每个 workflow 都已经是 `disabled_manually`。不要重新启用任何一个；`nixpkgs-ci` 是唯一
   该跑的。
 
-## Worktree
-
-仓库根目录是 `master` 上文档的长期视图。它必须保持为 `origin/master` 的干净 checkout，
-`master` 已检出。其他 agent 可能同时在用同一个 checkout，所以它永远不是编辑面：不要在那里改
-文件、不要在那里 commit、不要在那里检出 topic 分支。
-
-每一次编辑，包括对 `master` 的编辑，都在专属的 git worktree 里做。编辑前先跑 `git status
---short`；checkout 不干净就放着别动，从想要的 base 新建一个 worktree。
-
-```bash
-# Package code: the same base the CI pipeline uses.
-git fetch upstream
-git worktree add /tmp/ws-<package> -b pkg/<name> upstream/nixos-unstable
-
-# Documentation or CI files destined for master.
-git fetch origin master
-git worktree add /tmp/ws-docs-<topic> -b docs/<topic> origin/master
-```
-
-继续已有的工作，就把它的分支检出到 worktree，而不是新建一个：
-
-```bash
-git fetch origin <branch>
-git worktree add /tmp/ws-<name> <branch>
-```
-
-照常在这个 worktree 里 commit。没有单独的“封装”步骤：commit 一推出去就算发布，之后发现的问题
-进新的 commit。工作完成后删掉 worktree：
-
-```bash
-git worktree remove /tmp/ws-<name>     # add --force if it holds ignored build output
-```
-
-master 的 worktree 推完自己的 commit 之后，刷新根 checkout 的只读视图，但不要在根 checkout
-里编辑：
-
-```bash
-git status --short                     # 必须为空；根 checkout 是只读视图
-git fetch origin master
-git reset --hard origin/master         # 在根 checkout 里执行
-```
-
-不能写 `git merge --ff-only`：CI 每小时把整个栈 rebase 到新的 `nixos-unstable` 上并
-force-push，远端历史因此被重写，本地的 `master` 从来不是新尖端的祖先，fast-forward 按设计
-就不可能成功。`reset --hard` 只会丢掉在根 checkout 里手工做过的改动 —— 那里本来就不该有；
-`git status --short` 不为空时先停下来，不要 reset。旧 HEAD 仍在 reflog 里
-（`git reset --hard HEAD@{1}` 可取回）。rebase 在这里没有好处：它会把内容已经在新历史里的
-旧 CI commit 逐条重放，patch 相同的被丢掉、不同的则把同样的内容再做一遍，而且要为每个中间
-commit 从 partial clone 取树 —— 这个 checkout 要的是“对齐视图”，不是“整合分叉”。
-
 ## 在 master 上工作
 
-不要在根 checkout 里编辑 `master`。它是 *Worktree* 一节说的那份干净视图。一个会话的第一次编辑
-之前，先从当前远端尖端建一个 master worktree：
+直接在仓库里改、commit、push。开始前先确认工作区干净，并把 `master` 对齐到远端 —— CI 每小时
+rebase 并 force-push，本地历史会分叉，`git pull` 和 `--ff-only` 都不成立：
 
 ```bash
+git status --short                     # 必须为空
 git fetch origin master
-git worktree add /tmp/ws-docs-<topic> -b docs/<topic> origin/master
-cd /tmp/ws-docs-<topic>
-# edit
-git commit -m "<what and why>"
-git push origin HEAD:master
+git reset --hard origin/master
 ```
 
 `master` 的职责是承载 CI workflow、`branches.toml` 和这份文档。没有人消费它的 commit：
@@ -128,8 +75,8 @@ git push origin HEAD:master
 长出来。
 
 那次推送是 fast-forward：不加 `--force`，不重写更早的 commit。CI 每小时把整个栈 rebase 到
-当前的 `nixos-unstable` 上并 force-push 结果，所以上游在你脚下动了的话，rebase 在那里发生
-—— 或者推之前在本地 `git rebase upstream/nixos-unstable`。
+当前的 `nixos-unstable` 上并 force-push 结果，所以推送被拒时先
+`git fetch origin master && git rebase origin/master` 再推。
 
 不要为了只留一条 commit 而把历史压平，也不要 amend 已发布的 commit。这个文件和
 `nixpkgs-ci/README.md` 里每条规则都值得单独一条 commit；压平会丢掉“为什么”，重写远端 commit
@@ -286,8 +233,7 @@ git push --force-with-lease=refs/heads/<branch>:<old sha> \
   路径不存在就触发 workflow —— 不要退回去编译。
 - 上游 `master` 不参与流水线：一切都基于 `nixos-unstable`。只有准备上游 PR 时，才 fetch 或
   diff 它，用来确认改动是否已经落地。
-- 不要 clone 仓库。确实需要工作树就用 `git worktree add`，用完 `git worktree remove` ——
-  遗留的 worktree 会出现在 `git worktree list` 里，并让分支看起来还活着。
+- 不要 clone 仓库（4 GB 历史）；第二个工作副本用 `git worktree add`，它共享对象库。
 
 ## 使用 git
 
