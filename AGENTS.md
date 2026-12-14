@@ -50,6 +50,7 @@
   [`nixpkgs-ci/community.md`](nixpkgs-ci/community.md) 和
   [`nixpkgs-ci/nixpkgs-contributing.md`](nixpkgs-ci/nixpkgs-contributing.md)。上游 PR 有自己的
   base 和用途；`pkg/*` 是流水线的输入，不是 PR 分支。
-- **本地环境、git 和 workflow 操作：** 读
-  [`nixpkgs-ci/usage.md`](nixpkgs-ci/usage.md)。常规构建由 CI 完成并填缓存；本地负责求值、
-  检查定义和确认缓存是否已有对应 store path。
+- **推送、重建分支或跟踪上游 PR：** 读 [`nixpkgs-ci/branches.md`](nixpkgs-ci/branches.md)。
+- **本地环境与缓存：** 读 [`nixpkgs-ci/local.md`](nixpkgs-ci/local.md) 和
+  [`nixpkgs-ci/ci.md`](nixpkgs-ci/ci.md)。常规构建由 CI 完成并填缓存；本地负责求值、检查定义
+  和确认缓存是否已有对应 store path。

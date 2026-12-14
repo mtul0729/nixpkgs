@@ -44,7 +44,7 @@ fork 怎么把东西发给上游（PR、评论、issue、披露）是另一件�
 ## 改动和审查
 
 这里的 commit 和 PR 规则是向上游提交时使用的；fork 自己的分支方式见
-[`AGENTS.md`](../AGENTS.md) 和 [`usage.md`](./usage.md)。
+[`AGENTS.md`](../AGENTS.md) 和 [`branches.md`](./branches.md)。
 
 - **Commit message。** Subject 写出包或改动的结果，body 写原因；版本升级要列出两个版本并
   链接 changelog。

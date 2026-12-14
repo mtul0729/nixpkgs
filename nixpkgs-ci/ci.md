@@ -1,6 +1,6 @@
 # CI
 
-流水线怎么跑、为什么这么跑。设计与分支模型见 [README.md](README.md)。
+流水线怎么跑、为什么这么跑，以及怎样运行和排查。设计与分支模型见 [README.md](README.md)。
 
 ## 四个 workflow
 
@@ -14,6 +14,9 @@
 | `build-branch` | 手动（`branch`、`attrs`、`push_to_cache`） | 构建一个分支的属性，而不把它列进 `branches.toml` —— 用于评估 PR 或试 patch |
 
 只改文档的一次 `master` 推送只花 `ci-check`（约 15 秒），别的什么都不花。
+
+上游的 workflow 都已经手工禁用。它们不属于这个 fork 的流水线，重新启用会多出一套不由
+`branches.toml` 驱动的任务。个人 workflow 和脚本放 `nixpkgs-ci/`，不要改上游的 `ci/`。
 
 ### update
 
@@ -40,6 +43,21 @@
 5. 在 `cachix watch-exec mtul` 里对整个单元跑一次
    `nix-build -A <a> -A <b>`，让每个结果都进缓存；
 6. 只有到这时才 `git commit`（一个单元一条 commit），并 force-with-lease 推 candidate。
+
+CI 生成的 commit 消息会在每次 rebase 时被 amend，而 rebase 那一步每次都追加一行新的
+`[skip ci]`。追加之前先清掉旧的，否则消息每小时长一行。
+
+#### 自定义 update script
+
+- CI 没有 `NIX_PATH`。`#!nix-shell -p ...` 的 shebang 会在脚本正文之前求值
+  `import <nixpkgs>`，所以脚本要在 shebang 里带 `-I nixpkgs=.`。`nix-update` 默认把
+  `--file` 设为 `<nixpkgs>`，自定义脚本里显式传 `--file .`。可参考
+  `pkgs/by-name/he/helix/update.sh`。
+- 先做一条便宜的 `git ls-remote` 快路径：钉住的 commit 没变就退出，别每小时为 prefetch 或
+  重新生成依赖付钱。helix 已经有这种形状。
+- 共享的 `sources` fetch 配基于路径的 `src` 时，`nix-update` 只能改 `version`，没有可 bump 的
+  `outputHash`。这是 [`pkgs/README.md`](../pkgs/README.md) 的 *Automatic package updates*
+  所说的自定义 update script 情形：哈希由脚本自己维护，不要围着默认更新器的限制拼临时改法。
 
 #### 更新频率
 
@@ -253,6 +271,59 @@ Git 把上游缓存和 fork 的完整树对账，可能花几分钟传输几乎�
 而不是 `integrate` 还在编译的那个。
 
 合并失败的分支会被跳过并在 warning 里点名；其余的分支仍然发布。
+
+## 接入包
+
+先修流水线这一侧。这个机器人服务于 nixpkgs 惯例，不是让包反过来迁就机器人。按下面的顺序
+处理：
+
+1. **声明属性。** `[[branch]]` 的 `attrs` 可以点名 `all-packages.nix` 或其它 by-name 发现机制
+   看不见的属性。只写兄弟文件（例如 `channels.json`）的更新也必须点名它的包，否则 diff 里
+   没有 `package.nix` 路径，机器人不知道要验证谁。一次更新会一起改写的属性放进
+   `[[branch.unit]]`，调度规则见上面的 *更新频率*。
+2. **写 update script。** `passthru.updateScript = ./update.sh` 是文档提供的扩展点，用于默认
+   启发式无法处理、但包结构本身合理的情况。
+3. **最后才改包的结构。** 把包搬进 `pkgs/by-name` 是选择接入自动更新的一种方式，不是义务。
+   `all-packages.nix` 里带自定义参数的 `callPackage` 可能被 `.override` 使用；“机器人看不见”
+   不足以成为搬动它的理由。
+
+动布局之前先读 [`pkgs/README.md`](../pkgs/README.md) 的 *Automatic package updates* 和
+[`pkgs/by-name/README.md`](../pkgs/by-name/README.md)。一项改动如果在上游 PR 里难以自圆其说，
+在 fork 里通常也站不住。
+
+## 运行和排查
+
+要构建不在 `branches.toml` 里的分支 —— 试 patch、评估 PR、检查 rebase —— 把它推到 fork，
+运行 `build-branch`。它按原样构建，把结果缓存进 `mtul`，不喂给 `update` 或 `integration`：
+
+```bash
+gh workflow run build-branch.yml -R mtul0729/nixpkgs \
+  -f branch=test/<pkg>-<topic> -f attrs='<pkg> <pkg>.passthru.server'
+```
+
+不给 `attrs` 时，它构建 merge base 以来新增或修改的 by-name 包。评估分支不属于
+`branches.toml`；登记后 `update` 才会移动它的版本和基线。
+
+```bash
+gh run list -R mtul0729/nixpkgs --limit 5
+gh run view <id> -R mtul0729/nixpkgs --log --job=<job id>
+```
+
+在 `update` 日志里找 `branches: ...`、`updatable: [...]`，以及 `<pkg>: already at
+<version>`、`更新单元 ... 未到检查时间`、`pushed <pkg>: <old> -> <new>`。只有构建并推送成功的
+leg 才会移动分支。`already at` 不移动基线；如果基线和分支冲突已被自动消解，candidate 会
+构建并推送，日志写 `<branch>: 基线冲突已自动消解，构建后推送`。`updatable` 有几百项时，
+分支的 merge base 已经错了，按 [`branches.md`](branches.md) 的 *分支卫生* 重建。
+
+`ci-failed/<branch>/<pkg>/<content-hash>` tag 是人的闸门，机制见上面的 *update*。要重试
+同一个 candidate，必须明确决定并删除那个确切的 tag：
+
+```bash
+timeout 120 git push <fork> :refs/tags/ci-failed/<branch>/<pkg>/<content-hash>
+```
+
+在 `integrate` 里，`will build: ...` 列出合并后携带的属性；不在列表里的包没有被检查。绿色的
+run 也不等于 store path 已可替代，按下面的 *检查缓存* 查 `.narinfo`。
 
 ## 为什么不允许 import-from-derivation
 
