@@ -1,8 +1,8 @@
 # 日常操作
 
 从新增和修包到本地 git 操作。分支模型见 [README.md](README.md)，流水线机制见
-[ci.md](ci.md)，向 NixOS/nixpkgs 提交内容的流程见 [upstream.md](upstream.md)，软件包规范见
-[nixpkgs-conventions.md](nixpkgs-conventions.md)。
+[ci.md](ci.md)，向 NixOS/nixpkgs 提交内容的流程见 [upstream.md](upstream.md)，贡献规则见
+[nixpkgs-contributing.md](nixpkgs-contributing.md)。
 
 ## 在 `master` 上工作
 

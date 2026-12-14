@@ -4,7 +4,7 @@
 以及 issue。
 
 nixpkgs 对一个软件包、一条 commit 或一个分支有什么要求，不在这里；那些汇总在
-[`nixpkgs-conventions.md`](./nixpkgs-conventions.md)，并指向真正有权威的上游文件。哪个包走这条
+[`nixpkgs-contributing.md`](./nixpkgs-contributing.md)，并指向真正有权威的上游文件。哪个包走这条
 路、一项改动怎么拆，是人给出的输入；这里决定的是流程。
 
 ## 基本规则
@@ -97,7 +97,7 @@ CI 要 `nixos-unstable`，PR 要 `upstream/master` —— 所以一个分支不�
 
 ### 选 base 分支
 
-- 按 [`nixpkgs-conventions.md`](./nixpkgs-conventions.md) 里的判断树走 —— `master`，
+- 按 [`nixpkgs-contributing.md`](./nixpkgs-contributing.md) 里的 base 分支规则走 —— `master`，
   除非重建数量把它推到 `staging`。
 - 绝不要以 `staging-next` 为目标。
 - 这里 `nixos-unstable` 和 `master` 不是对手：`upstream/nixos-unstable` 是 `upstream/master`
@@ -153,7 +153,7 @@ git log --format='%h %an <%ae>' upstream/master..HEAD
 ### Commit 消息
 
 - subject 形式、结尾不加句号、body 写原因，都是 nixpkgs 的规则 —— 见
-  [`nixpkgs-conventions.md`](./nixpkgs-conventions.md)。
+  [`nixpkgs-contributing.md`](./nixpkgs-contributing.md)。
 - 重大的或破坏性的包改动要在 `doc/release-notes` 里写一条。
 - 然后是本 fork 特有的部分：除非改动来自豁免的机器人，commit 必须带一个 trailer，写明工具与
   主模型的名字和版本：
