@@ -22,6 +22,8 @@ interval = "3h"
 [[branch]]
 name = "pkg/helix"
 
+# Rust 侧 aw-server-rust / aw-client-rust / aw-webui 跟 0.14.1，由自定义 update.sh
+# 就地构建；打包里剩下的 Python 组件仍是 0.13.2，两边不同步是上游的现状。
 [[branch]]
 name = "pkg/activitywatch"
 
