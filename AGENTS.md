@@ -47,7 +47,7 @@
   要判断某个工具确实做不到某件事，读当前安装版本的 `--help` 或源码，并先和
   `pkgs/by-name/` 里的同类用法对照，再决定是否需要变通。
 - **与上游打交道：** 开 PR、评论、review 或 issue 之前，读
-  [`nixpkgs-ci/upstream.md`](nixpkgs-ci/upstream.md) 和
+  [`nixpkgs-ci/community.md`](nixpkgs-ci/community.md) 和
   [`nixpkgs-ci/nixpkgs-contributing.md`](nixpkgs-ci/nixpkgs-contributing.md)。上游 PR 有自己的
   base 和用途；`pkg/*` 是流水线的输入，不是 PR 分支。
 - **本地环境、git 和 workflow 操作：** 读

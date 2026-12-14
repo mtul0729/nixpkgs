@@ -4,7 +4,7 @@
 不在这里展开；与上游冲突时以上游为准。
 
 fork 怎么把东西发给上游（PR、评论、issue、披露）是另一件事：
-[`upstream.md`](./upstream.md)。
+[`community.md`](./community.md)。
 
 ## 规则住在哪里
 
