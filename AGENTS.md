@@ -65,14 +65,16 @@
 
 ## 在 master 上工作
 
-直接在仓库里改、commit、push。开始前先确认工作区干净，并把 `master` 对齐到远端 —— CI 每小时
-rebase 并 force-push，本地历史会分叉，`git pull` 和 `--ff-only` 都不成立：
+直接在仓库里改、commit、push。开始前先把 `master` 对齐到远端 —— CI 每小时 rebase 并
+force-push，本地历史会分叉，`git pull` 和 `--ff-only` 都不成立。用 rebase：未推送的 commit
+被重放到远端尖端，已经随 CI 的 rebase 合进去的会被跳过，所以没有东西会丢：
 
 ```bash
-git status --short                     # 必须为空
 git fetch origin master
-git reset --hard origin/master
+git rebase origin/master
 ```
+
+有未提交的改动时先 commit 或 stash，rebase 不会替你收尾。
 
 `master` 的职责是承载 CI workflow、`branches.toml` 和这份文档。没有人消费它的 commit：
 `integration` 是 `nixos-unstable` 加上各个 topic 分支构建出来的，那些分支并不从 `master`
