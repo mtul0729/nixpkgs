@@ -67,17 +67,8 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 
 ![分支类别示意：pkg/* 一条分支一份源，integration 按 branches.toml 的顺序压平](branch-topology.svg)
 
-| 分支 | 由谁写 | 内容 |
-| --- | --- | --- |
-| `master` | 人 + CI | workflow、本文档、`AGENTS.md` 和 `branches.toml` —— 没有软件包代码。CI 每小时把这一条 commit 重写到当前的 `nixos-unstable` 上 |
-| `integration` | 只有 CI | 生成：`nixos-unstable` 加上下面每个分支各压成一条 commit；只在其属性构建成功后前进。绝不手工编辑或推送；消费者钉 `github:mtul0729/nixpkgs/integration` |
-| `pkg/magpie` | 人 + update 机器人 | Go/Wails 模型切换器，按 `vX.Y.Z` release tag 跟踪。同时删掉上游为已移除同名包保留的 throw 别名 |
-| `pkg/dashbeam` | 人 + update 机器人 | Tauri 2 + pnpm 文件传输工具 |
-| `pkg/helix` | 人 + update 机器人 | 新增 `helix-master`，一个单独跟踪上游 master 的包。nixpkgs 的 `helix` / `helix-unwrapped` 保持不动 |
-| `pkg/activitywatch` | 人 + update 机器人 | 0.14.1 的 aw-server-rust、aw-client-rust 和 aw-webui，用自定义 update script 就地构建；打包里的 Python 组件留在 0.13.2 |
-| `pkg/siyuan` | 人 + update 机器人 | nixpkgs 自己的 `siyuan`，对齐 siyuan-nix 的配方：Electron 44、pandoc 去重成 store 符号链接、内置 OCR 资源离线获取。另外提供 `siyuan-server`，复用 kernel 并在没有 Electron 的情况下构建静态 web 资源，以及一个 `services.siyuan` NixOS 模块。上游一改 OCR 模型，`ocr-assets.json` 就必须手工重新生成 |
-| `pkg/sherpa-onnx` | 人 + update 机器人 | nixpkgs 的 `sherpa-onnx`，版本 2.0.3，外加一个 `update.sh`，重新生成 `nix-update` 改不了的 CMake FetchContent 归档列表。版本 bump 是上游 PR #594460；脚本作为它自己的 PR 跟进 |
-| `pkg/noop` | 人 + update 机器人 | 运行 AI 编码 agent 团队的桌面客户端；用 NSH 工具链（`longbridge/nsh`）从源码构建，commit 与上游 release workflow 钉的一致 |
+分支清单只有一份，在 `branches.toml`（字段见下）：每个分支的来由写在它旁边的注释里，成篇的
+背景放在 `nixpkgs-ci/notes/`。`master` 和 `integration` 的写法见上面的 *模型*。
 
 ### `branches.toml`
 
