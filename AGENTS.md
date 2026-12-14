@@ -96,11 +96,15 @@ master 的 worktree 推完自己的 commit 之后，刷新根 checkout 的只读
 里编辑：
 
 ```bash
+git status --short                     # 必须为空；根 checkout 是只读视图
 git fetch origin master
-git merge --ff-only origin/master      # run in the root checkout
+git reset --hard origin/master         # 在根 checkout 里执行
 ```
 
-这样根工作副本就停在当前的 `origin/master` 上。
+不能写 `git merge --ff-only`：CI 每小时把整个栈 rebase 到新的 `nixos-unstable` 上并
+force-push，远端历史因此被重写，本地的 `master` 从来不是新尖端的祖先，fast-forward 按设计
+就不可能成功。`reset --hard` 只会丢掉在根 checkout 里手工做过的改动 —— 那里本来就不该有；
+`git status --short` 不为空时先停下来，不要 reset。
 
 ## 在 master 上工作
 
