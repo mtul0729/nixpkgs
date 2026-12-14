@@ -111,5 +111,5 @@ interval = "6h"
 - [`../AGENTS.md`](../AGENTS.md) —— agent 的常驻契约和任务入口
 - [`ci.md`](ci.md) —— 四个 workflow、更新频率、单元调度、测试、失败通知、缓存
 - [`usage.md`](usage.md) —— 新增/修复包、本地使用这个 fork、已知的坑
-- [`upstream.md`](upstream.md) —— 跟上游打交道：开 PR、在别人的 PR 上协调、开 issue
+- [`community.md`](community.md) —— 与 nixpkgs 社区互动：评论、issue、PR、review 和评估别人的 PR
 - [`nixpkgs-contributing.md`](nixpkgs-contributing.md) —— 上游贡献规则的摘要，带指回原文的指针

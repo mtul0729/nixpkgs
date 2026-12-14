@@ -26,7 +26,7 @@ PR 合入前只维护 `pkg/sherpa-onnx`；合入后按下面的“下一步”�
 | PR 的后续改动（`update.sh`） | `test/sherpa-update-script` @ `8ac85cff75a4`，基于 `nixos-unstable`，只用于 `build-branch` 验证 |
 | fork 包分支 | `pkg/sherpa-onnx` @ `e2733b58a3bb`：PR 内容 + 脚本 + 本目录的 `README.md` |
 | 打包约束与取舍 | 分支里的 `pkgs/by-name/sh/sherpa-onnx/README.md` |
-| 发 PR / 跟 PR 的流程 | [`nixpkgs-ci/upstream.md`](../upstream.md) §4、§6 |
+| 发 PR / 跟 PR 的流程 | [`community.md`](../community.md)；分支同步见 [`usage.md`](../usage.md) |
 
 表里的 SHA 是 2026-11-28 的快照。分支会被 CI 改写（`update` 每次都会 rebase 候选），
 按分支名找，别按 SHA 找。

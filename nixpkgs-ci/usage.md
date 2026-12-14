@@ -1,7 +1,7 @@
 # 日常操作
 
 从新增和修包到本地 git 操作。分支模型见 [README.md](README.md)，流水线机制见
-[ci.md](ci.md)，向 NixOS/nixpkgs 提交内容的流程见 [upstream.md](upstream.md)，贡献规则见
+[ci.md](ci.md)，与 nixpkgs 社区互动见 [community.md](community.md)，贡献规则见
 [nixpkgs-contributing.md](nixpkgs-contributing.md)。
 
 ## 在 `master` 上工作
@@ -169,6 +169,60 @@ commit=$(git commit-tree "$tree" -p "$base" -m "<pkg>: <version>")
 复制旧文件完成，要把那段有效 diff 应用到新基线。推之前检查 `git diff "$base" "$commit"`，
 确认没有带回旧基线，也没有漏掉 patch、删除的别名或其它辅助文件。然后用下面 *使用 git* 的
 lease 形式替换旧分支尖端。
+
+## 让 `pkg/` 分支跟随上游 PR
+
+同一个包既由 fork 发布，又有一个长期开着的上游 PR 时，把 `pkg/<name>` 的内容分成两层：
+
+- **upstream-bound commits**：准备交给上游的改动，放在历史前面；
+- **fork-only commits**：上游不会接受、只留在 fork 的改动，叠在它后面。
+
+`pr/<name>-<ver>` 是前一层在 `upstream/master` 上的副本。只有 PR 会跨多次修改持续存在时才需要
+这个结构；一次性提取或两边内容已经相同，不需要维护两层历史。
+
+上游 review 改动或版本更新后，在新的 `nixos-unstable` 上重建 fork 分支：
+
+```bash
+git fetch upstream
+git switch -c tmp/<name>-pr upstream/nixos-unstable
+git cherry-pick <PR 的第一条 commit>^..<PR 的尖端>
+git rebase --onto tmp/<name>-pr <旧 upstream-bound 尖端> pkg/<name>
+```
+
+这里同样要取 PR 的 commit 范围，不能只取尖端。`pr/*` 从 `upstream/master` 长出，它的尖端
+不是 `nixos-unstable` 的祖先；直接把 PR 分支当作 base，会把 master 领先的内容全部算进
+`pkg/*` 的 diff。经过这次重建，upstream-bound 表示 PR 相对当前 `nixos-unstable` 的有效改动，
+不再是原来的 commit 对象。
+
+release note 是常见冲突点：PR 把条目写进当时的周期文件，而 `nixos-unstable` 上同一文件可能
+还是旧骨架。保留分支里的版本，把该条目放进正确标题下。其他冲突在 fork-only commit 中解决，
+不要为了消除冲突而手工重写 upstream-bound，也不要改 PR 副本去迁就 fork；上游内容由人决定。
+
+推之前确认分支只包含预期历史，并且相对 PR 只多出 fork-only 改动：
+
+```bash
+git log --oneline upstream/nixos-unstable..pkg/<name>
+git diff <PR 的尖端>...pkg/<name>
+base=$(git merge-base upstream/nixos-unstable pkg/<name>)
+git diff --name-only --diff-filter=AM "$base" pkg/<name> \
+  -- 'pkgs/by-name/*/*/package.nix'
+```
+
+包的 `README.md` 要说明哪些内容交给上游、哪些只留在 fork；只剩 fork-only 改动后删除已经无用
+的划分。`pkgs/by-name/si/siyuan/README.md` 和 `pkgs/by-name/ma/magpie/README.md` 是例子。
+
+上游合并后，已进入上游的 commit 会在 rebase 时被跳过：
+
+```bash
+git fetch upstream
+git switch pkg/<name>
+git rebase upstream/nixos-unstable
+git log --oneline upstream/nixos-unstable..pkg/<name>
+```
+
+如果上游合并的版本与 PR 不同，直接采用上游版本并删掉我们的版本，不要逐行解决成上游的
+样子。只改变 commit 布局不会改变包的有效 diff，因此不需要清理 `ci-failed`；机制见
+[`ci.md`](ci.md)。
 
 ## 验证一次运行
 
