@@ -121,22 +121,24 @@ fetch 不能把完整缓存又变回 partial。2026-11-13 实测：恢复完整�
 那些行只活在 step 日志里，而 runner 被回收后 GitHub 没有日志可传：连续三条 codex leg 失败时
 只有 `BlobNotFound`，别的什么都没有。所以探针把证据留在 VM 之外。每十秒追加一个样本 ——
 内存、swap、负载、三个最大的进程、空闲空间，以及构建输出的最后一行 —— 每个样本都推到
-`ci-probe/<run-id>/<branch>`，连同那段输出的最后 50 行。
+`refs/ci-probe/<run-id>/<branch>`，连同那段输出的最后 50 行。这是自定义 Git ref，不是
+branch：GitHub 的分支页不会显示它，普通 fetch 也不会把它带下来。需要取证时显式取回，例如
+`git fetch origin refs/ci-probe/<run-id>/<branch>:refs/ci-probe/<run-id>/<branch>`。
 `nix-build --log-format bar-with-logs` 是让那些行实时出现的原因：没有它，旧版 Nix 只在构建
 结束时打印日志，探针整条 leg 看到的都是空的 `build=`。（不能用 `nix-build -L`：Nix 2.35 会
 拒绝它。）构建开始和它的退出状态也会立刻推送，不等下一个 tick。ref 带 run id，因为每次运行都
 从空仓库开始：共享 ref 会在下一次运行一开始就被 force-push 覆盖，一次死掉的运行的证据就是
-这样消失的。run id 放在前面，是因为 Git 把 ref 当路径存：旧的扁平 `ci-probe/<branch>` 会让
-`ci-probe/<branch>/<run-id>` 无法创建，推送以 `cannot lock ref` 失败。每次运行中，死掉的 leg
-在它的分支被删掉之前都保持可读。`nix-daemon` cgroup 峰值、`systemd-oomd` 的状态和 journal，
-以及任何内核 OOM 行，都改为每分钟重新采样，而不是只在 `EXIT` trap 里采 —— 被回收的 VM 永远
-到不了那个 trap。同一个样本读单元的 `memory.events` 和 `memory.swap.events` —— `oom_kill`
-计数大于零就是“是否撞到上限”的直接答案 —— 还读 `memory.pressure`，它的 `full avg` 显示没撞
-上限时随之而来的停顿。这些分支是一次性证据，问题回答完就用
-`git push origin :refs/heads/ci-probe/<run-id>/<branch>` 删掉。每次运行的 `plan` job 会清理
-所有属于成功运行的 `ci-probe/` 分支 —— 跑完的运行没有东西可诊断了 —— 以及所有运行超过 72 小时
-的分支。失败、取消或仍在运行的运行，才是探针存在的理由，所以它的证据保持可读三天而不会无限
-堆积；同一次清扫也移除旧的扁平 `ci-probe/<branch>` ref。`ci-probe/*` 不触发任何 workflow。
+这样消失的。每次运行中，死掉的 leg 在它的 ref 被删掉之前都保持可读。`nix-daemon` cgroup
+峰值、`systemd-oomd` 的状态和 journal，以及任何内核 OOM 行，都改为每分钟重新采样，而不是只在
+`EXIT` trap 里采 —— 被回收的 VM 永远到不了那个 trap。同一个样本读单元的 `memory.events` 和
+`memory.swap.events` —— `oom_kill` 计数大于零就是“是否撞到上限”的直接答案 —— 还读
+`memory.pressure`，它的 `full avg` 显示没撞上限时随之而来的停顿。这些 ref 是一次性证据，问题
+回答完就用
+`git push origin :refs/ci-probe/<run-id>/<branch>` 删掉。每次运行的 `plan` job 会清理所有属于
+成功运行的 ref —— 跑完的运行没有东西可诊断了 —— 以及所有运行超过 72 小时的 ref。失败、取消
+或仍在运行的运行，才是探针存在的理由，所以它的证据保持可读三天而不会无限堆积；同一次清扫也
+会移除迁移前留下的 `refs/heads/ci-probe/*` 分支。这些 ref 不位于 `refs/heads/`，不会触发
+任何 workflow。
 
 每次推送有十秒超时。被黑洞掉的连接不能阻塞采样器：手动运行的最后一次成功推送发生在 VM 消失
 前 47 分钟，而构建还在跑，那是 `git push` 卡住的形状，不是采样器死了的形状。推送失败时样本
