@@ -70,6 +70,9 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 分支清单只有一份，在 `branches.toml`（字段见下）：每个分支的来由写在它旁边的注释里，成篇的
 背景放在 `nixpkgs-ci/notes/`。`master` 和 `integration` 的写法见上面的 *模型*。
 
+分支不必追上游尖端：`update` 每轮把它 rebase 到当次运行取到的 `nixos-unstable`，所以落后
+不等于要 merge。
+
 ### `branches.toml`
 
 这个文件是“哪些分支携带软件包”的唯一事实来源，一个 `[[branch]]` 表就是一个分支：

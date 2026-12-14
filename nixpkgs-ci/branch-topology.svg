@@ -1,147 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="740" viewBox="0 0 1320 740" role="img" aria-labelledby="ttl desc">
-  <title id="ttl">nixpkgs fork 的分支拓扑</title>
-  <desc id="desc">画的是分支类别及其关系，不是具体分支名：pkg/* 一条分支一份源，各自从 nixos-unstable 切出，彼此没有 git 血缘；integration 按 branches.toml 的顺序把每条分支压成一条 commit；origin/master 只放 CI、文档和 branches.toml；pr/* 是给上游的副本，永不合并回来。</desc>
-  <rect width="1320" height="740" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img" aria-labelledby="ttl desc">
+  <title id="ttl">分支类别示意</title>
+  <desc id="desc">pkg/* 一条分支一份源，各自从 nixos-unstable 切出；integration 按 branches.toml 的顺序把每条分支压成一条 commit；origin/master 只放 CI、文档和 branches.toml；pr/* 是给上游的副本，不进 integration。</desc>
+  <rect width="880" height="470" fill="#ffffff"/>
 
-  <g font-family="'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif" fill="#1d2430">
+  <g font-family="'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif">
+    <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+      <text x="190" y="72" font-size="16" fill="#1f7a4d">upstream/nixos-unstable</text>
+      <text x="40" y="150" font-size="16" fill="#1f5fa8">pkg/a</text>
+      <text x="40" y="210" font-size="16" fill="#1f5fa8">pkg/b</text>
+      <text x="40" y="270" font-size="16" fill="#1f5fa8">pkg/…</text>
+      <text x="40" y="355" font-size="16" fill="#a15c00">origin/master</text>
+      <text x="40" y="420" font-size="16" fill="#64748b">upstream/master</text>
+      <text x="414" y="443" font-size="14.5" fill="#64748b">pr/&lt;pkg&gt;-&lt;ver&gt;</text>
+    </g>
 
-    <text x="40" y="44" font-size="22" font-weight="600">nixpkgs fork 的分支拓扑</text>
-    <text x="40" y="70" font-size="11.5" fill="#6b7280">pkg/* 一条分支一份源，同一个 package.nix 或目录派生的属性都在一条分支上，数量随源增减。</text>
-    <text x="40" y="88" font-size="11.5" fill="#6b7280">横向位置是切出时的基线新旧（越右越新），落后不等于要 merge：update 每轮把它 rebase 到当次 unstable。</text>
-    <text x="1290" y="44" font-size="10.5" fill="#9aa3ad" text-anchor="end">类别图：分支会增减，具体名字不进图</text>
+    <line x1="190" y1="90" x2="600" y2="90" stroke="#1f7a4d" stroke-width="2.5"/>
 
-    <!-- 基线 -->
-    <text x="56" y="155" font-size="12" fill="#1f7a4d" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">upstream/nixos-unstable</text>
-    <line x1="280" y1="150" x2="960" y2="150" stroke="#1f7a4d" stroke-width="2.2"/>
-    <text x="286" y="140" font-size="10" fill="#9aa3ad">基线</text>
-
-    <!-- pkg/* 分叉 -->
-    <g fill="none" stroke="#1f5fa8" stroke-width="1.9">
-      <path d="M 340 150 C 366 150, 366 215, 394 215 L 952 215"/>
-      <path d="M 480 150 C 506 150, 506 270, 534 270 L 952 270"/>
-      <path d="M 620 150 C 646 150, 646 325, 674 325 L 952 325"/>
-      <path d="M 760 150 C 786 150, 786 380, 814 380 L 952 380"/>
-      <path d="M 880 150 C 906 150, 906 435, 934 435 L 952 435" stroke-dasharray="5 4"/>
+    <g fill="none" stroke="#1f5fa8" stroke-width="2">
+      <path d="M 250 90 C 278 90, 278 145, 306 145 L 620 145"/>
+      <path d="M 380 90 C 408 90, 408 205, 436 205 L 620 205"/>
+      <path d="M 540 90 C 568 90, 568 265, 596 265 L 620 265" stroke-dasharray="7 5"/>
     </g>
     <g fill="#1f7a4d">
-      <circle cx="340" cy="150" r="3.5"/>
-      <circle cx="480" cy="150" r="3.5"/>
-      <circle cx="620" cy="150" r="3.5"/>
-      <circle cx="760" cy="150" r="3.5"/>
-      <circle cx="880" cy="150" r="3.5"/>
+      <circle cx="250" cy="90" r="4.5"/>
+      <circle cx="380" cy="90" r="4.5"/>
+      <circle cx="540" cy="90" r="4.5"/>
     </g>
-
-    <g fill="#1f5fa8" font-size="12" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
-      <text x="56" y="219">pkg/a</text>
-      <text x="56" y="274">pkg/b</text>
-      <text x="56" y="329">pkg/c</text>
-      <text x="56" y="384">pkg/d</text>
-      <text x="56" y="439">pkg/…</text>
-    </g>
-
     <g fill="#1f5fa8">
-      <circle cx="952" cy="215" r="4.5"/>
-      <circle cx="952" cy="270" r="4.5"/>
-      <circle cx="952" cy="325" r="4.5"/>
-      <circle cx="952" cy="380" r="4.5"/>
-      <circle cx="952" cy="435" r="4.5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <circle cx="620" cy="145" r="6"/>
+      <circle cx="620" cy="205" r="6"/>
+      <circle cx="620" cy="265" r="6" fill="#ffffff" stroke="#1f5fa8" stroke-width="2" stroke-dasharray="3 3"/>
     </g>
 
-    <!-- 压成 commit -->
-    <g stroke="#6d28d9" stroke-width="1.2" opacity="0.55">
-      <line x1="958" y1="215" x2="1028" y2="215"/>
-      <line x1="958" y1="270" x2="1028" y2="270"/>
-      <line x1="958" y1="325" x2="1028" y2="325"/>
-      <line x1="958" y1="380" x2="1028" y2="380"/>
-      <line x1="958" y1="435" x2="1028" y2="435" stroke-dasharray="2 4"/>
+    <g stroke="#6d28d9" stroke-width="1.5" opacity="0.5">
+      <line x1="628" y1="145" x2="684" y2="145"/>
+      <line x1="628" y1="205" x2="684" y2="205"/>
+      <line x1="628" y1="265" x2="684" y2="265" stroke-dasharray="2 5"/>
     </g>
 
-    <!-- integration -->
-    <path d="M 960 150 H 1040 V 392" fill="none" stroke="#6d28d9" stroke-width="2.2"/>
-    <path d="M 1040 392 V 452" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-dasharray="2 5"/>
-    <g fill="#6d28d9">
-      <circle cx="1040" cy="424" r="2.2"/>
-      <circle cx="1040" cy="433" r="2.2"/>
-      <circle cx="1040" cy="442" r="2.2"/>
+    <path d="M 600 90 H 700 V 265" fill="none" stroke="#6d28d9" stroke-width="2.5"/>
+    <g fill="#6d28d9" stroke="#ffffff" stroke-width="2">
+      <circle cx="700" cy="145" r="13"/>
+      <circle cx="700" cy="205" r="13"/>
     </g>
-    <g fill="#6d28d9" stroke="#ffffff" stroke-width="1.5">
-      <circle cx="1040" cy="215" r="11"/>
-      <circle cx="1040" cy="270" r="11"/>
-      <circle cx="1040" cy="325" r="11"/>
-      <circle cx="1040" cy="380" r="11"/>
+    <circle cx="700" cy="265" r="13" fill="#ffffff" stroke="#6d28d9" stroke-width="2" stroke-dasharray="3 3"/>
+
+    <g fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+      <text x="700" y="149.5">1</text>
+      <text x="700" y="209.5">2</text>
     </g>
-    <g fill="#ffffff" font-size="10" font-weight="600" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
-      <text x="1040" y="218.5">1</text>
-      <text x="1040" y="273.5">2</text>
-      <text x="1040" y="328.5">3</text>
-      <text x="1040" y="383.5">4</text>
-    </g>
+    <text x="700" y="270" font-size="13" fill="#6d28d9" text-anchor="middle">…</text>
 
-    <!-- 右侧说明 -->
-    <text x="1075" y="170" font-size="13" font-weight="600" fill="#6d28d9">integration</text>
-    <g font-size="11" fill="#374151">
-      <text x="1075" y="192">unstable 尖端 + 每条分支</text>
-      <text x="1075" y="207">压成的一条 commit，按</text>
-      <text x="1075" y="222">branches.toml 的顺序叠。</text>
-      <text x="1075" y="242">不是 merge：分支历史不被</text>
-      <text x="1075" y="257">改写，只是被 rebase。</text>
-      <text x="1075" y="272">只在构建成功后前移。</text>
-      <text x="1075" y="287">消费者钉的是它：缓存没填满的</text>
-      <text x="1075" y="302">rev 不能推。</text>
-    </g>
+    <text x="700" y="70" font-size="17" font-weight="600" fill="#6d28d9" text-anchor="middle">integration</text>
+    <text x="768" y="70" font-size="14.5" fill="#6b7280">只由 CI 写</text>
 
-    <text x="1075" y="322" font-size="11" font-weight="600" fill="#6d28d9">顺序即依赖</text>
-    <g font-size="11" fill="#374151">
-      <text x="1075" y="339">后面的分支可以 callPackage</text>
-      <text x="1075" y="354">前面分支提供的包 —— 这是</text>
-      <text x="1075" y="369">唯一真实的跨分支耦合。</text>
-    </g>
+    <line x1="190" y1="350" x2="520" y2="350" stroke="#a15c00" stroke-width="2.5"/>
+    <text x="536" y="355" font-size="14.5" fill="#4b5563">CI + 文档 + branches.toml</text>
+    <path d="M 520 350 C 580 330, 640 300, 690 272" fill="none" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.75"/>
+    <polygon points="690,272 682.6,281.3 678.2,273.5" fill="#6d28d9" opacity="0.75"/>
+    <text x="556" y="320" font-size="14.5" fill="#6d28d9">清单 + 顺序</text>
 
-    <g font-size="11" fill="#374151">
-      <text x="1075" y="404">清单、顺序、更新单元和检查</text>
-      <text x="1075" y="419">间隔都在 master 的</text>
-      <text x="1075" y="434">branches.toml 里。</text>
-      <text x="1075" y="470">构建失败：分支停在最后一个</text>
-      <text x="1075" y="485">构建成功的 rev，同一个</text>
-      <text x="1075" y="500">candidate 不自动重试。</text>
-    </g>
-
-    <!-- pkg/* 的职责 -->
-    <g font-size="11" fill="#374151">
-      <text x="280" y="472">pkg/* 一条分支一份源：activitywatch 一个目录派生 6 个属性，siyuan 一份源码派生</text>
-      <text x="280" y="490">siyuan、siyuan-server、siyuan-preview；分支内部再按更新单元拆。</text>
-    </g>
-
-    <!-- master -->
-    <text x="56" y="524" font-size="12" fill="#a15c00" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">origin/master</text>
-    <line x1="280" y1="520" x2="560" y2="520" stroke="#a15c00" stroke-width="2.2"/>
-    <text x="575" y="516" font-size="11" fill="#374151">只放 CI workflow、文档和 branches.toml，没有软件包代码</text>
-    <text x="575" y="533" font-size="11" fill="#374151">每小时 rebase 到 nixos-unstable 后 force-push</text>
-    <text x="575" y="550" font-size="11" fill="#374151">integration 的清单和顺序由它给出，但它的 commit 不参与合成</text>
-
-    <!-- 上游与上游副本 -->
-    <text x="56" y="584" font-size="12" fill="#64748b" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">upstream/master</text>
-    <line x1="280" y1="580" x2="430" y2="580" stroke="#64748b" stroke-width="2.2"/>
-    <path d="M 430 580 C 460 580, 460 606, 490 606 H 640" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4"/>
-    <circle cx="640" cy="606" r="4" fill="#64748b"/>
-    <text x="656" y="601" font-size="11" fill="#64748b" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">pr/&lt;pkg&gt;-&lt;ver&gt;</text>
-    <text x="752" y="601" font-size="11" fill="#374151">给上游的副本，从 upstream/master 切，push 成 PR，永不合并回来</text>
-
-    <!-- 一次性 / 退役 -->
-    <text x="56" y="664" font-size="11" fill="#9aa3ad" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ci-probe/* · archive/*</text>
-    <line x1="280" y1="660" x2="470" y2="660" stroke="#9aa3ad" stroke-width="1.6" stroke-dasharray="5 4"/>
-    <text x="486" y="664" font-size="11" fill="#374151">一次性证据分支、退役分支：不进 integration，也不在 branches.toml 里</text>
-
-    <!-- 图例 -->
-    <line x1="40" y1="706" x2="64" y2="706" stroke="#1f5fa8" stroke-width="2.2"/>
-    <text x="72" y="710" font-size="10.5" fill="#6b7280">pkg/*：一条分支一份源</text>
-    <line x1="280" y1="706" x2="304" y2="706" stroke="#6d28d9" stroke-width="2.2"/>
-    <text x="312" y="710" font-size="10.5" fill="#6b7280">integration：生成，不手工推</text>
-    <line x1="520" y1="706" x2="544" y2="706" stroke="#a15c00" stroke-width="2.2"/>
-    <text x="552" y="710" font-size="10.5" fill="#6b7280">origin/master：CI + 文档</text>
-    <line x1="740" y1="706" x2="764" y2="706" stroke="#1f7a4d" stroke-width="2.2"/>
-    <text x="772" y="710" font-size="10.5" fill="#6b7280">upstream：基线</text>
-    <line x1="920" y1="706" x2="944" y2="706" stroke="#9aa3ad" stroke-width="1.6" stroke-dasharray="5 4"/>
-    <text x="952" y="710" font-size="10.5" fill="#6b7280">不进 integration：pr/*、archive/*</text>
+    <line x1="190" y1="415" x2="330" y2="415" stroke="#64748b" stroke-width="2.5"/>
+    <path d="M 330 415 C 348 415, 348 438, 366 438 H 400" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 4"/>
+    <circle cx="400" cy="438" r="5.5" fill="#64748b"/>
+    <text x="550" y="443" font-size="14.5" fill="#4b5563">副本，不进 integration</text>
   </g>
 </svg>
