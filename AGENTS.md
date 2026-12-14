@@ -291,8 +291,8 @@ git push <fork> :refs/tags/ci-failed/<branch>/<pkg>/<content-hash>
 
 ## 关于本文件
 
-分支类别的示意图在 `nixpkgs-ci/branch-topology.svg`：只画类别和关系，不写具体分支名，所以
-分支增减时不用改它。
+分支类别的示意图在 `nixpkgs-ci/README.md` 的 *分支* 一节（源文件
+`nixpkgs-ci/branch-topology.svg`）：只画类别和关系，不写具体分支名，所以分支增减时不用改它。
 
 上游的 `.gitignore` 忽略 `/AGENTS.md`。忽略规则不影响已跟踪的文件，所以这个文件正常 commit；
 不要为它修改 `.gitignore`，如果哪天要从头重建这个文件，用 `git add -f AGENTS.md` 加进去。
