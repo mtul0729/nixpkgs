@@ -112,6 +112,6 @@ interval = "6h"
 - [`ci.md`](ci.md) —— workflow、更新和接入规则、运行排查、测试、失败通知、缓存
 - [`usage.md`](usage.md) —— 改控制面、新增和修复包的操作顺序
 - [`branches.md`](branches.md) —— 分支重建、长时间跟踪上游 PR、推送和 rebase
-- [`local.md`](local.md) —— 本机仓库、remote、worktree、sandbox 和缓存边界
+- [`local.md`](local.md) —— 本机仓库、remote、worktree、review 路径、sandbox 和缓存边界
 - [`community.md`](community.md) —— 与 nixpkgs 社区互动：评论、issue、PR、review 和评估别人的 PR
 - [`nixpkgs-contributing.md`](nixpkgs-contributing.md) —— 上游贡献规则的摘要，带指回原文的指针
