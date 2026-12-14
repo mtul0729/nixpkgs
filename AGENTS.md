@@ -65,9 +65,11 @@
 
 ## 在 master 上工作
 
-直接在仓库里改、commit、push。开始前先把 `master` 对齐到远端 —— CI 每小时 rebase 并
-force-push，本地历史会分叉，`git pull` 和 `--ff-only` 都不成立。用 rebase：未推送的 commit
-被重放到远端尖端，已经随 CI 的 rebase 合进去的会被跳过，所以没有东西会丢：
+根 checkout 常驻 `master`：agent 进入仓库时首先看到的应该是这个分支。`pkg/*` 的工作放在
+独立 worktree，根 checkout 不切到包分支。`master` 的改动就在这里做、commit、push。开始前先把
+`master` 对齐到远端 —— CI 每小时 rebase 并 force-push，本地历史会分叉，`git pull` 和
+`--ff-only` 都不成立。用 rebase：未推送的 commit 被重放到远端尖端，已经随 CI 的 rebase
+合进去的会被跳过，所以没有东西会丢：
 
 ```bash
 git fetch origin master
