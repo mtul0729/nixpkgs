@@ -42,7 +42,11 @@
 
 - `master` 只放 CI 文件和文档，绝不放软件包代码。它可以有多条 commit；要紧的是它始终基于当前的
   `nixos-unstable`，CI 每小时重建一次。正常追加 commit，不要靠 amend 维持单条。
-- 软件包代码永远不上 `master`。一个包一个 topic 分支。
+- 软件包代码永远不上 `master`。**一条 topic 分支一份源**：同一个 `package.nix`、同一个目录里的
+  `callPackage`、同一个上游 tarball 派生出来的属性都放同一条分支，分支内部再按
+  `[[branch.unit]]` 拆更新单元。`activitywatch` 一条带 6 个属性，`siyuan` 一条带
+  `siyuan`、`siyuan-server`、`siyuan-preview` 三个、两个 unit。不同源的包不要塞成一条，同源
+  的属性也不要拆到不同分支：源一动，它们必须一起动。
 - **topic 分支必须从流水线使用的分支（`nixos-unstable`）长出来**，不能从 `master` 长出来。
   它不必跟在上游尖端：`update` 会基于那一次运行取到的 unstable 造一个私有 candidate，只有包
   真的变了才推。发布时 `integrate` 把每个分支压成一条生成的 commit；它从不重写 topic 分支
