@@ -12,9 +12,10 @@ commit；CI 每小时把整个栈 rebase 到当前的 `nixos-unstable` 上。它
   workflow；上游的每个 workflow 都已手工禁用
 - `nixpkgs-ci/` —— 分支列表和本文档
 
-每个软件包都住在自己的 topic 分支上，从上游 `nixos-unstable` 切出，只新增或修改
-`pkgs/by-name/<shard>/<name>/`。`integration` 由 CI 生成：上游 `nixos-unstable`，加上每个
-topic 分支的有效 diff，各自压成一条生成的 commit。消费者只取一个输入
+每条 topic 分支对应一份源（一个 `package.nix`、一个目录的 `callPackage`，或一个上游 tarball），
+由它派生的属性都在这条分支上；边界不是包数，见 `AGENTS.md` 的 *不变量*。分支从上游
+`nixos-unstable` 切出，只新增或修改 `pkgs/by-name/<shard>/<name>/`。`integration` 由 CI 生成：
+上游 `nixos-unstable`，加上每个 topic 分支的有效 diff，各自压成一条生成的 commit。消费者只取一个输入
 `github:mtul0729/nixpkgs/integration`，所以缓存命中是按 derivation 算的，新增一个包也不需要
 重新接线。分支只在它携带的每个属性都构建成功之后前进，所以一个 pin 永远指向缓存里已有的 rev。
 pin 是构建句柄而不是版本号：它把系统固定在一个快照上，直到下一次 `nix flake update`，而分支
