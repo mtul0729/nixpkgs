@@ -30,15 +30,20 @@ detection cannot fall back.
 (upstream's `flake.nix` uses `libpulseaudio`; `cmake/Dependencies.cmake` asks
 pkg-config for `libpulse`).
 
+## Qt translation tools
+
+Both upstream's flake and this package include `qt6.qttools`, so this is not a
+packaging difference. CMake only generates and installs `zh_CN.qm` when Qt
+Linguist tools or `lrelease` are found; without either it warns and omits the
+translation, so the GUI silently falls back to English. Arch, Fedora and
+openSUSE packaging also include the Qt translation tools.
+
 ## Packaging compared with upstream 3.0.1
 
 Checked against upstream tag `v3.0.1`
 (`72865a6daedecf8f9151669d7696fb22ff97eaae`). The Nixpkgs package deliberately
 does not copy the upstream flake verbatim:
 
-- `qt6.qttools` is required. CMake only generates and installs `zh_CN.qm` when
-  Qt Linguist tools or `lrelease` are found. Upstream's own flake and the Arch,
-  Fedora and openSUSE packages also depend on the Qt translation tools.
 - `VINPUT_RUNTIME_MODE=system` links sherpa-onnx and onnxruntime from nixpkgs.
   Upstream's flake leaves the CMake default `bundled`, which copies the runtime
   libraries into the output.
