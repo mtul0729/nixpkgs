@@ -65,6 +65,8 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 
 ## 分支
 
+![分支类别示意：pkg/* 一条分支一份源，integration 按 branches.toml 的顺序压平](branch-topology.svg)
+
 | 分支 | 由谁写 | 内容 |
 | --- | --- | --- |
 | `master` | 人 + CI | workflow、本文档、`AGENTS.md` 和 `branches.toml` —— 没有软件包代码。CI 每小时把这一条 commit 重写到当前的 `nixos-unstable` 上 |
