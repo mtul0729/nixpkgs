@@ -9,10 +9,13 @@ nixpkgs 对一个软件包、一条 commit 或一个分支有什么要求，不�
 
 ## 基本规则
 
-- **披露覆盖每一种贡献。** 上游 `CONTRIBUTING.md` 的 *Automation/AI policy* 对 commit、PR
-  摘要、评论、review 和 issue 一视同仁。commit 带一个 `Assisted-by:` trailer；其余一切 ——
-  PR 正文、评论、review、issue —— 带一句话，写明工具和主模型的名字与版本。
-  `Co-authored-by:` 不满足它。
+- **披露听这个 fork 的，不照搬上游。** 上游 `CONTRIBUTING.md` 的 *Automation/AI policy* 要求
+  commit、PR 正文、评论、review、issue 一律披露。本 fork 只保留两处：commit 的 `Assisted-by:`
+  trailer，以及 PR 正文里的一句话。前者是上游合并时真正会检查的东西；后者是模板里
+  *Follows the automation/AI policy* 那个勾选的依据。**评论、review、issue 不写披露句** ——
+  它们是讨论，不是提交物，而这个 fork 的规则优先于上游的规则。这是有意偏离，不是漏写；上游若
+  因此提出异议，由人决定怎么回应，不要自动把句子加回去。`Co-authored-by:` 不满足 commit 的
+  披露要求。
 - **任何东西发出去之前，先由负责人读过。** 没有例外：草稿 PR、一条评论，都算“发出去”。
 - **提之前先查规范，再对照语料。** 一个包做了别的包都不做的事，review 里一定会被问到，而那个
   “怪”的地方通常是误诊。读 `doc/hooks/` 和 `doc/languages-frameworks/`，再 grep `pkgs/by-name`
@@ -64,7 +67,7 @@ gh pr view <n> --repo NixOS/nixpkgs        # files, review state, when it last m
   理由去给建议留后路：那里的依赖从来不是约束，所以“旧发行版”不是选旧工具链或旧 API 的理由。
 - 链接 fork 里的工作时用 **compare view**（`<base>...<head>`，两个 sha），不要用 blob：前者展示
   整个改动，钉在 sha 上还能在更新机器人移动分支之后保持不动。
-- 结尾写披露句。
+- 结尾不写披露句（见 *基本规则*）；写清你测了什么、在哪个版本和平台上测的就够了。
 
 ## 3. Issue
 
