@@ -12,8 +12,10 @@ fork 怎么把东西发给上游（PR、评论、issue、披露）是另一件�
 - `pkgs/README.md` —— 打包：命名、版本、meta、fetcher、patch、测试、update script、移除。
   它还带着 reviewer 清单（更新是 `:1167`，新包是 `:1233`）。
 - `pkgs/by-name/README.md` —— 住在 `pkgs/by-name/` 里意味着什么义务。
+- `doc/stdenv/passthru.chapter.md` —— `passthru.updateScript` 和其他 passthru 钩子。
 - `doc/hooks/` —— 每个 setup hook 已经提供哪些 phase。
 - `doc/languages-frameworks/` —— 每个生态的惯例。
+- `doc/contributing.md` —— review 与 PR 的惯例。
 - `maintainers/README.md` —— maintainer 条目和团队。
 - `.github/PULL_REQUEST_TEMPLATE.md` —— PR 正文的形状。
 

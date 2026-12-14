@@ -50,7 +50,9 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
    却轮换不同的 channel，按路径会合并必须分开的包。
 3. **缓存以 derivation 为键。** 版本号不是键。版本、哈希、依赖或基线 commit 任何一个变了都会
    产生新条目。这就是基线选 `nixos-unstable` 而不是 `master` 的原因，也是为什么 `integrate`
-   之后重建是缓存未命中，而不是错误。
+   之后重建是缓存未命中，而不是错误。它也是为什么 fork 私有的依赖构建选项会造出没有别人缓存
+   的 derivation：不要为了缩小闭包覆盖默认配置；默认能构建就用默认，只有它确实不行时才覆盖，
+   并写明不覆盖会坏在哪。
 4. **`integration` 是生成的。** 没有人推它。它固定的形状 —— 上游加上每个分支一条压平的
    commit —— 让分支之外的每个 derivation 与上游完全相同，所以 `cache.nixos.org` 对系统其余
    部分仍然有效。
@@ -106,6 +108,7 @@ interval = "6h"
 
 设计之外的细节按主题分在几篇里，改哪一块先看哪篇：
 
+- [`../AGENTS.md`](../AGENTS.md) —— agent 的常驻契约和任务入口
 - [`ci.md`](ci.md) —— 四个 workflow、更新频率、单元调度、测试、失败通知、缓存
 - [`usage.md`](usage.md) —— 新增/修复包、本地使用这个 fork、已知的坑
 - [`upstream.md`](upstream.md) —— 跟上游打交道：开 PR、在别人的 PR 上协调、开 issue
