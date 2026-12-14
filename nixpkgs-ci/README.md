@@ -109,7 +109,9 @@ interval = "6h"
 设计之外的细节按主题分在几篇里，改哪一块先看哪篇：
 
 - [`../AGENTS.md`](../AGENTS.md) —— agent 的常驻契约和任务入口
-- [`ci.md`](ci.md) —— 四个 workflow、更新频率、单元调度、测试、失败通知、缓存
-- [`usage.md`](usage.md) —— 新增/修复包、本地使用这个 fork、已知的坑
+- [`ci.md`](ci.md) —— workflow、更新和接入规则、运行排查、测试、失败通知、缓存
+- [`usage.md`](usage.md) —— 改控制面、新增和修复包的操作顺序
+- [`branches.md`](branches.md) —— 分支重建、长时间跟踪上游 PR、推送和 rebase
+- [`local.md`](local.md) —— 本机仓库、remote、worktree、sandbox 和缓存边界
 - [`community.md`](community.md) —— 与 nixpkgs 社区互动：评论、issue、PR、review 和评估别人的 PR
 - [`nixpkgs-contributing.md`](nixpkgs-contributing.md) —— 上游贡献规则的摘要，带指回原文的指针
