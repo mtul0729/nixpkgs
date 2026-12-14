@@ -31,8 +31,8 @@ stdenv.mkDerivation (finalAttrs: {
   strictDeps = true;
 
   src = fetchFromGitHub {
-    owner = "fcitx5-vinput";
-    repo = "fcitx5-vinput";
+    owner = "vinput-universe";
+    repo = "vinput";
     tag = "v${finalAttrs.version}";
     hash = "sha256-GJ9M7hVcvXII43OcElI8O/XlCSXWCJSHR8qCb573EOI=";
   };
@@ -63,6 +63,12 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   cmakeFlags = [
+    # v3.0 split the frontends into self-contained packages; this attribute is
+    # the Fcitx5 one, so never build the Fcitx4 or IBus frontends here.
+    (lib.cmakeBool "VINPUT_BUILD_CORE" true)
+    (lib.cmakeBool "VINPUT_BUILD_FCITX5_ADDON" true)
+    (lib.cmakeBool "VINPUT_BUILD_FCITX4_ADDON" false)
+    (lib.cmakeBool "VINPUT_BUILD_IBUS_FRONTEND" false)
     # "bundled" copies the sherpa-onnx and onnxruntime libraries that find_library() located
     # out of the store into $out/lib/fcitx5-vinput, and points the daemon's INSTALL_RPATH at
     # that directory. "system" links against the store copies instead and installs nothing.
@@ -98,7 +104,7 @@ stdenv.mkDerivation (finalAttrs: {
         "Voice input addon for Fcitx5 with local and cloud ASR"
       else
         "Voice input addon for Fcitx5 with only cloud ASR";
-    homepage = "https://github.com/fcitx5-vinput/fcitx5-vinput";
+    homepage = "https://github.com/vinput-universe/vinput";
     license = lib.licenses.gpl3Only;
     maintainers = with lib.maintainers; [ myul ];
     platforms = lib.platforms.linux;
