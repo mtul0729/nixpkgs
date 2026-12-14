@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1320" height="740" viewBox="0 0 1320 740" role="img" aria-labelledby="ttl desc">
   <title id="ttl">nixpkgs fork 的分支拓扑</title>
-  <desc id="desc">画的是分支类别及其关系，不是具体分支名：pkg/* 各自从 nixos-unstable 切出，彼此没有 git 血缘；integration 按 branches.toml 的顺序把每条分支压成一条 commit；origin/master 只放 CI、文档和 branches.toml；pr/* 是给上游的副本，永不合并回来。</desc>
+  <desc id="desc">画的是分支类别及其关系，不是具体分支名：pkg/* 一条分支一份源，各自从 nixos-unstable 切出，彼此没有 git 血缘；integration 按 branches.toml 的顺序把每条分支压成一条 commit；origin/master 只放 CI、文档和 branches.toml；pr/* 是给上游的副本，永不合并回来。</desc>
   <rect width="1320" height="740" fill="#ffffff"/>
 
   <g font-family="'Noto Sans CJK SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif" fill="#1d2430">
 
     <text x="40" y="44" font-size="22" font-weight="600">nixpkgs fork 的分支拓扑</text>
-    <text x="40" y="70" font-size="11.5" fill="#6b7280">pkg/* 一条分支一个 topic，不一定只装一个包，数量随 topic 增减，彼此也没有 git 血缘。</text>
+    <text x="40" y="70" font-size="11.5" fill="#6b7280">pkg/* 一条分支一份源，同一个 package.nix 或目录派生的属性都在一条分支上，数量随源增减。</text>
     <text x="40" y="88" font-size="11.5" fill="#6b7280">横向位置是切出时的基线新旧（越右越新），落后不等于要 merge：update 每轮把它 rebase 到当次 unstable。</text>
     <text x="1290" y="44" font-size="10.5" fill="#9aa3ad" text-anchor="end">类别图：分支会增减，具体名字不进图</text>
 
@@ -108,8 +108,8 @@
 
     <!-- pkg/* 的职责 -->
     <g font-size="11" fill="#374151">
-      <text x="280" y="472">pkg/* 一条分支一个 topic：activitywatch 一条带 6 个属性，siyuan 一条带 siyuan、</text>
-      <text x="280" y="490">siyuan-server、siyuan-preview —— 同一个源，所以共用分支和更新单元。</text>
+      <text x="280" y="472">pkg/* 一条分支一份源：activitywatch 一个目录派生 6 个属性，siyuan 一份源码派生</text>
+      <text x="280" y="490">siyuan、siyuan-server、siyuan-preview；分支内部再按更新单元拆。</text>
     </g>
 
     <!-- master -->
@@ -134,7 +134,7 @@
 
     <!-- 图例 -->
     <line x1="40" y1="706" x2="64" y2="706" stroke="#1f5fa8" stroke-width="2.2"/>
-    <text x="72" y="710" font-size="10.5" fill="#6b7280">pkg/*：一条分支一个 topic</text>
+    <text x="72" y="710" font-size="10.5" fill="#6b7280">pkg/*：一条分支一份源</text>
     <line x1="280" y1="706" x2="304" y2="706" stroke="#6d28d9" stroke-width="2.2"/>
     <text x="312" y="710" font-size="10.5" fill="#6b7280">integration：生成，不手工推</text>
     <line x1="520" y1="706" x2="544" y2="706" stroke="#a15c00" stroke-width="2.2"/>
