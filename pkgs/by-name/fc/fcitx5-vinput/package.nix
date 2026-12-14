@@ -44,6 +44,7 @@ stdenv.mkDerivation (finalAttrs: {
     fcitx5
     makeBinaryWrapper
     qt6.wrapQtAppsHook
+    qt6.qttools
     autoPatchelfHook
     clang
     mold
