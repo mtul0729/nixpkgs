@@ -2,7 +2,8 @@
 
 在这个 fork 里工作的 agent 的规则。`nixpkgs-ci/README.md` 讲设计；这个文件是清单。
 
-这个文件里的东西不覆盖上游 nixpkgs 对软件包代码的政策 —— 它只描述这个 fork 怎么运转。
+软件包代码本身仍按上游 nixpkgs 的政策写 —— 但**两套规则冲突时，以这个 fork 为准**。目前有意
+偏离上游的只有披露范围：评论、review 和 issue 不带披露句，理由和替代做法见 *与上游打交道*。
 
 ## 设计之前先读文档
 
@@ -154,10 +155,12 @@ throw 别名删掉。
 
 ## 与上游打交道
 
-上游不只是 PR —— 在别人的 PR 下评论、开 issue 也算，它们和 commit 承担同样的披露要求。这些
-之前都要先搜索。流程 —— 开 PR、在别人的 PR 上协调、开 issue —— 在
-[`nixpkgs-ci/upstream.md`](./nixpkgs-ci/upstream.md)；nixpkgs 对包和 commit 本身的要求在
-[`nixpkgs-ci/nixpkgs-conventions.md`](./nixpkgs-ci/nixpkgs-conventions.md)。动手之前两个都读。
+上游不只是 PR —— 在别人的 PR 下评论、开 issue 也算，而且都要先搜索。披露范围由这个 fork 自己
+定，不照搬上游：commit 带 `Assisted-by:`，PR 正文带一句披露，**评论、review、issue 不带**
+（理由见 `nixpkgs-ci/upstream.md` 的 *基本规则*）。流程 —— 开 PR、在别人的 PR 上协调、开
+issue —— 在 [`nixpkgs-ci/upstream.md`](./nixpkgs-ci/upstream.md)；nixpkgs 对包和 commit 本身
+的要求在 [`nixpkgs-ci/nixpkgs-conventions.md`](./nixpkgs-ci/nixpkgs-conventions.md)。动手之前
+两个都读。
 
 ## 新增或修改软件包
 
