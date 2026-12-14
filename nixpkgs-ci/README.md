@@ -77,6 +77,26 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 | `pkg/sherpa-onnx` | 人 + update 机器人 | nixpkgs 的 `sherpa-onnx`，版本 2.0.3，外加一个 `update.sh`，重新生成 `nix-update` 改不了的 CMake FetchContent 归档列表。版本 bump 是上游 PR #594460；脚本作为它自己的 PR 跟进 |
 | `pkg/noop` | 人 + update 机器人 | 运行 AI 编码 agent 团队的桌面客户端；用 NSH 工具链（`longbridge/nsh`）从源码构建，commit 与上游 release workflow 钉的一致 |
 
+### `branches.toml`
+
+这个文件是“哪些分支携带软件包”的唯一事实来源，一个 `[[branch]]` 表就是一个分支：
+
+```toml
+[[branch]]
+name = "pkg/siyuan"         # 分支名
+attrs = ["siyuan-preview"]  # 补 by-name 路径 diff 看不见的属性
+
+[[branch.unit]]
+attrs = ["siyuan", "siyuan-server"]
+interval = "6h"
+```
+
+- 数组顺序有意义：`integrate` 按这个顺序叠加，后面的分支可以依赖前面的。
+- `attrs` 是补充，不是替代：`pkgs/by-name/` 里的包按目录名自动识别，只有
+  `all-packages.nix` 里的同源属性需要点名。
+- `update = false` 关掉 `nix-update`，但仍会 rebase、求值、参与 `integration`。
+- 更新单元、间隔和属性不能重复的规则见下面的 *更新频率*。
+
 一个包的工作从 `nixpkgs-ci/notes/` 开始，一行一个文件。每条笔记是那一行的入口：分支携带什么、
 已经试过什么、下一步是什么。
 
