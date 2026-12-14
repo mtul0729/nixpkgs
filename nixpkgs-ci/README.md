@@ -69,9 +69,9 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 
 ![分支类别示意：pkg/* 一条分支一份源，integration 按 branches.toml 的顺序压平](branch-topology.svg)
 
-分支清单只有一份，在 `branches.toml`（字段见下）：每个分支的来由写在它旁边的注释里；成篇的、
-只对某个包有意义的记录放 `nixpkgs-ci/notes/`，可写可不写。`master` 和 `integration` 的写法
-见上面的 *模型*。
+分支清单只有一份，在 `branches.toml`（字段见下）：每个分支的来由写在它旁边的注释里。需要随
+实现长期保留的包内约束写在对应 `pkg/*` 分支的包文件旁，不放在 `master` 的按包笔记里。
+`master` 和 `integration` 的写法见上面的 *模型*。
 
 分支不必追上游尖端：`update` 每轮把它 rebase 到当次运行取到的 `nixos-unstable`，所以落后
 不等于要 merge。
