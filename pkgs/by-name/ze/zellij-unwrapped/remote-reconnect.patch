@@ -1,467 +1,846 @@
-diff --git a/zellij-terminal/src/remote.rs b/zellij-terminal/src/remote.rs
-index 62f527e..fff2fbe 100644
---- a/zellij-terminal/src/remote.rs
-+++ b/zellij-terminal/src/remote.rs
-@@ -1,10 +1,13 @@
- use std::path::{Path, PathBuf};
- use std::sync::mpsc::{Receiver, Sender};
- use std::sync::{mpsc, Arc};
-+use std::time::Duration;
- 
- use anyhow::{anyhow, bail, Result};
+diff --git a/zellij-client/src/lib.rs b/zellij-client/src/lib.rs
+index 2260b32..62d022a 100644
+--- a/zellij-client/src/lib.rs
++++ b/zellij-client/src/lib.rs
+@@ -42,14 +42,31 @@ pub use server_launch::{launch_style, spawn_server, spawn_server_with, LaunchSty
+ #[cfg(feature = "web_server_capability")]
  use futures_util::{SinkExt, StreamExt};
- use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
+ #[cfg(feature = "web_server_capability")]
++use std::time::{Duration, Instant};
++#[cfg(feature = "web_server_capability")]
 +use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
++#[cfg(feature = "web_server_capability")]
 +use tokio_tungstenite::tungstenite::protocol::CloseFrame;
++#[cfg(feature = "web_server_capability")]
  use tokio_tungstenite::tungstenite::Message;
- 
- use zellij_client::remote_attach::{
-@@ -25,6 +28,54 @@ use crate::session::connection::{
-     Capabilities, Connection, Geometry, GeometryHandle, MessageSink, MessageSource, Opening, Role,
+
++#[cfg(feature = "web_server_capability")]
++use crate::os_input_output::{AsyncSignals, AsyncStdin};
+ #[cfg(feature = "web_server_capability")]
+ use crate::web_client::control_message::{
+     WebClientToWebServerControlMessage, WebClientToWebServerControlMessagePayload,
+     WebServerToWebClientControlMessage,
  };
- 
-+const REATTACH_MIN_DELAY: Duration = Duration::from_millis(250);
-+const REATTACH_MAX_DELAY: Duration = Duration::from_secs(5);
-+const REATTACH_GIVE_UP_AFTER: Duration = Duration::from_secs(300);
+
++#[cfg(feature = "web_server_capability")]
++const REMOTE_RECONNECT_MIN_DELAY: Duration = Duration::from_millis(250);
++#[cfg(feature = "web_server_capability")]
++const REMOTE_RECONNECT_MAX_DELAY: Duration = Duration::from_secs(5);
++#[cfg(feature = "web_server_capability")]
++const REMOTE_RECONNECT_GIVE_UP_AFTER: Duration = Duration::from_secs(300);
++#[cfg(feature = "web_server_capability")]
++const REMOTE_LINK_IDLE_TIMEOUT: Duration = Duration::from_secs(75);
 +
-+struct Endpoint {
-+    runtime: tokio::runtime::Handle,
-+    url: String,
-+    attach: AttachArgs,
-+    geometry: GeometryHandle,
-+}
-+
-+impl Endpoint {
-+    fn attach(
-+        &self,
-+        forget: bool,
-+    ) -> std::result::Result<WebSocketConnections, zellij_client::RemoteClientError> {
-+        remote_attach::attach_to_remote_session(
-+            self.runtime.clone(),
-+            &self.url,
-+            self.attach.token.clone(),
-+            self.attach.remember,
-+            forget,
-+            self.attach.ca_cert.as_deref(),
-+            self.attach.insecure,
-+            declaration(self.geometry.get()),
-+            Prompting::Never,
-+        )
-+    }
-+}
-+
-+struct Backoff {
-+    delay: Duration,
-+}
-+
-+impl Backoff {
-+    fn new() -> Self {
-+        Self {
-+            delay: REATTACH_MIN_DELAY,
-+        }
-+    }
-+
-+    fn next_delay(&mut self) -> Duration {
-+        let delay = self.delay;
-+        self.delay = (self.delay * 2).min(REATTACH_MAX_DELAY);
-+        delay
-+    }
-+}
-+
- #[derive(Debug, Clone, PartialEq)]
- pub enum Outbound {
-     Control(WebClientToWebServerControlMessagePayload),
-@@ -303,22 +354,16 @@ pub fn open(
-         .build()
-         .map_err(|e| anyhow!("failed to start the remote transport's runtime: {}", e))?;
- 
--    let connections = remote_attach::attach_to_remote_session(
--        runtime.handle().clone(),
--        url,
--        attach.token.clone(),
--        attach.remember,
--        attach.forget,
--        attach.ca_cert.as_deref(),
--        attach.insecure,
--        ClientDeclaration {
--            size: Some(geometry.size()),
--            cell: geometry.pixel_dimensions().character_cell_size,
--            structured: true,
--        },
--        Prompting::Never,
--    )
--    .map_err(|e| anyhow!("{}", describe(e)))?;
-+    let geometry = GeometryHandle::new(geometry);
-+    let endpoint = Endpoint {
-+        runtime: runtime.handle().clone(),
-+        url: url.to_owned(),
-+        attach: attach.clone(),
-+        geometry: geometry.clone(),
-+    };
-+    let connections = endpoint
-+        .attach(attach.forget)
-+        .map_err(|e| anyhow!("{}", describe(&e)))?;
- 
-     let session_name = session_name_of(url);
-     let (outbound_tx, outbound_rx) = unbounded_channel();
-@@ -330,6 +375,7 @@ pub fn open(
-         local_config.map(|config| watch_local_config(runtime.handle(), config.clone()));
-     runtime.spawn(pump(
-         connections,
-+        endpoint,
-         outbound_rx,
-         inbound_tx,
-         config_changes,
-@@ -345,12 +391,20 @@ pub fn open(
-             runtime: Some(runtime),
-         }),
-         session_name,
--        geometry: GeometryHandle::new(geometry),
-+        geometry,
-         role: Role::Participant,
-         remote: true,
-     })
+ #[cfg(feature = "web_server_capability")]
+ static ASYNC_RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
+ #[cfg(feature = "web_server_capability")]
+@@ -674,6 +691,13 @@ pub(crate) enum InputInstruction {
+     Exit,
  }
- 
-+fn declaration(geometry: Geometry) -> ClientDeclaration {
-+    ClientDeclaration {
-+        size: Some(geometry.size()),
-+        cell: geometry.pixel_dimensions().character_cell_size,
-+        structured: true,
-+    }
+
++#[cfg(feature = "web_server_capability")]
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++enum RemoteTerminalLoopOutcome {
++    Finished,
++    Disconnected,
 +}
 +
- fn refuse_without_a_token(attach: &AttachArgs, server_url: &str) -> Result<()> {
-     if attach.token.is_some() {
-         return Ok(());
-@@ -366,7 +420,7 @@ fn refuse_without_a_token(attach: &AttachArgs, server_url: &str) -> Result<()> {
-     )
- }
- 
--fn describe(error: zellij_client::RemoteClientError) -> String {
-+fn describe(error: &zellij_client::RemoteClientError) -> String {
-     use zellij_client::RemoteClientError as E;
-     match error {
-         E::InvalidAuthToken => "The remote server refused the authentication token.".to_owned(),
-@@ -378,6 +432,20 @@ fn describe(error: zellij_client::RemoteClientError) -> String {
-     }
- }
- 
-+fn retryable(error: &zellij_client::RemoteClientError) -> bool {
-+    use zellij_client::RemoteClientError as E;
-+    !matches!(
-+        error,
-+        E::InvalidAuthToken | E::SessionTokenExpired | E::Unauthorized | E::UrlParseError(_)
+ #[cfg(feature = "web_server_capability")]
+ pub async fn run_remote_client_terminal_loop(
+     os_input: Box<dyn ClientOsApi>,
+@@ -681,37 +705,152 @@ pub async fn run_remote_client_terminal_loop(
+     nested_session_name: Option<String>,
+     host_contacted: Arc<std::sync::atomic::AtomicBool>,
+ ) -> Result<Option<ConnectToSession>, RemoteClientError> {
+-    use crate::os_input_output::{AsyncSignals, AsyncStdin};
++    let mut async_stdin = os_input.get_async_stdin_reader();
++    let mut async_signals = os_input
++        .get_async_signal_listener()
++        .map_err(RemoteClientError::IoError)?;
++    run_remote_client_connection(
++        os_input.as_ref(),
++        &mut connections,
++        nested_session_name.as_deref(),
++        host_contacted.as_ref(),
++        async_stdin.as_mut(),
++        async_signals.as_mut(),
++    )
++    .await;
++    Ok(None)
++}
++
++#[cfg(feature = "web_server_capability")]
++fn terminal_resize_message(web_client_id: &str, size: Size) -> Message {
++    Message::Text(
++        serde_json::to_string(&WebClientToWebServerControlMessage {
++            web_client_id: web_client_id.to_owned(),
++            payload: WebClientToWebServerControlMessagePayload::TerminalResize(size),
++        })
++        .unwrap()
++        .into(),
 +    )
 +}
 +
-+fn kicked_by_host(frame: Option<CloseFrame>) -> bool {
-+    frame
-+        .map(|frame| frame.code == CloseCode::from(4001u16))
-+        .unwrap_or(false)
++#[cfg(feature = "web_server_capability")]
++fn close_ends_remote_session(frame: &Option<CloseFrame>) -> bool {
++    match frame {
++        Some(frame) if frame.code == CloseCode::Again => false,
++        None => false,
++        Some(_) => true,
++    }
 +}
 +
- fn session_name_of(url: &str) -> String {
-     url.trim_end_matches('/')
-         .rsplit('/')
-@@ -413,34 +481,119 @@ fn push_local_settings(
-     }
- }
- 
-+enum Relay {
-+    Finished,
-+    Lost,
++#[cfg(feature = "web_server_capability")]
++fn remote_reconnect_is_retryable(error: &RemoteClientError) -> bool {
++    !matches!(
++        error,
++        RemoteClientError::InvalidAuthToken
++            | RemoteClientError::SessionTokenExpired
++            | RemoteClientError::Unauthorized
++            | RemoteClientError::UrlParseError(_)
++    )
 +}
 +
- async fn pump(
--    connections: WebSocketConnections,
-+    mut connections: WebSocketConnections,
-+    endpoint: Endpoint,
-     mut outbound_rx: tokio::sync::mpsc::UnboundedReceiver<Outbound>,
-     inbound_tx: Sender<ServerToClientMsg>,
-     mut config_changes: Option<UnboundedReceiver<()>>,
-     config_files: Option<(PathBuf, Option<PathBuf>)>,
- ) {
--    let web_client_id = connections.web_client_id.clone();
--    let mut terminal_ws = connections.terminal_ws;
--    let (mut control_tx, mut control_rx) = connections.control_ws.split();
--
--    if push_local_settings(&inbound_tx, config_files.as_ref()).is_err() {
--        return;
++#[cfg(feature = "web_server_capability")]
++fn reattach_remote_client(
++    runtime: &tokio::runtime::Handle,
++    remote_session_url: &str,
++    session_name: &str,
++    auth_token: Option<&str>,
++    initial_session_token: Option<String>,
++    remember: bool,
++    ca_cert: Option<&Path>,
++    insecure: bool,
++) -> Result<remote_attach::WebSocketConnections, RemoteClientError> {
++    if session_name.is_empty() {
++        return Err(RemoteClientError::ConnectionFailed(
++            "the remote session name is unknown".to_owned(),
++        ));
++    }
++
++    let started = Instant::now();
++    let mut delay = REMOTE_RECONNECT_MIN_DELAY;
++    let mut session_token = initial_session_token;
 +    loop {
-+        let outcome = relay(
-+            connections,
-+            &mut outbound_rx,
-+            &inbound_tx,
-+            &mut config_changes,
-+            config_files.as_ref(),
-+        )
-+        .await;
-+        match outcome {
-+            Relay::Finished => break,
-+            Relay::Lost => match reconnect(&endpoint, &mut outbound_rx).await {
-+                Some(next) => connections = next,
-+                None => break,
-+            },
-+        }
-     }
-+}
-+
-+async fn reconnect(
-+    endpoint: &Endpoint,
-+    outbound_rx: &mut UnboundedReceiver<Outbound>,
-+) -> Option<WebSocketConnections> {
-+    let started = tokio::time::Instant::now();
-+    let mut backoff = Backoff::new();
-+    report!("the remote session's link was lost; reconnecting");
-     loop {
-+        let deadline = tokio::time::Instant::now() + backoff.next_delay();
-+        loop {
-+            tokio::select! {
-+                _ = tokio::time::sleep_until(deadline) => break,
-+                item = outbound_rx.recv() => match item {
-+                    None | Some(Outbound::Close) => return None,
-+                    Some(_) => {},
++        let declaration = remote_attach::ClientDeclaration::default();
++        let attempt = match session_token.as_deref() {
++            Some(session_token) => match remote_attach::reconnect_to_remote_session(
++                runtime.clone(),
++                remote_session_url,
++                session_name,
++                session_token,
++                ca_cert,
++                insecure,
++                declaration,
++            ) {
++                Err(RemoteClientError::SessionTokenExpired) => {
++                    session_token = None;
++                    remote_attach::attach_to_remote_session(
++                        runtime.clone(),
++                        remote_session_url,
++                        auth_token.map(str::to_owned),
++                        remember,
++                        false,
++                        ca_cert,
++                        insecure,
++                        declaration,
++                        remote_attach::Prompting::Never,
++                    )
 +                },
-+            }
-+        }
-+        // Attaching enters the runtime on its own, which this task's thread may not do.
-+        match tokio::task::block_in_place(|| endpoint.attach(false)) {
-+            Ok(connections) => {
-+                report!("the remote session is reachable again");
-+                return Some(connections);
++                result => result,
 +            },
-+            Err(error) if retryable(&error) => {
-+                log::warn!(
-+                    "still reconnecting to the remote session: {}",
-+                    describe(&error)
-+                );
++            None => remote_attach::attach_to_remote_session(
++                runtime.clone(),
++                remote_session_url,
++                auth_token.map(str::to_owned),
++                remember,
++                false,
++                ca_cert,
++                insecure,
++                declaration,
++                remote_attach::Prompting::Never,
++            ),
++        };
++        match attempt {
++            Ok(connections) => return Ok(connections),
++            Err(error)
++                if !remote_reconnect_is_retryable(&error)
++                    || started.elapsed() >= REMOTE_RECONNECT_GIVE_UP_AFTER =>
++            {
++                return Err(error);
 +            },
 +            Err(error) => {
-+                report!(
-+                    "the remote session cannot be reconnected: {}",
-+                    describe(&error)
-+                );
-+                return None;
++                log::warn!("Failed to reconnect to the remote session: {}", error);
++                let remaining = REMOTE_RECONNECT_GIVE_UP_AFTER.saturating_sub(started.elapsed());
++                std::thread::sleep(delay.min(remaining));
++                delay = (delay * 2).min(REMOTE_RECONNECT_MAX_DELAY);
 +            },
-+        }
-+        if started.elapsed() >= REATTACH_GIVE_UP_AFTER {
-+            report!(
-+                "gave up reconnecting to the remote session after {} seconds",
-+                started.elapsed().as_secs()
-+            );
-+            return None;
 +        }
 +    }
 +}
-+
-+async fn relay(
-+    connections: WebSocketConnections,
-+    outbound_rx: &mut UnboundedReceiver<Outbound>,
-+    inbound_tx: &Sender<ServerToClientMsg>,
-+    config_changes: &mut Option<UnboundedReceiver<()>>,
-+    config_files: Option<&(PathBuf, Option<PathBuf>)>,
-+) -> Relay {
-+    let WebSocketConnections {
-+        mut terminal_ws,
-+        control_ws,
-+        web_client_id,
-+    } = connections;
-+    let (mut control_tx, mut control_rx) = control_ws.split();
-+    let mut ended_on_purpose = false;
-+    let mut watching_config = config_changes.is_some();
-+
-+    if push_local_settings(inbound_tx, config_files).is_err() {
-+        return Relay::Finished;
-+    }
-+    let outcome = loop {
-         tokio::select! {
--            change = next_config_change(&mut config_changes) => {
-+            change = next_config_change(config_changes), if watching_config => {
-                 match change {
-                     Some(()) => {
--                        if push_local_settings(&inbound_tx, config_files.as_ref()).is_err() {
--                            break;
-+                        if push_local_settings(inbound_tx, config_files).is_err() {
-+                            break Relay::Finished;
-                         }
-                     },
--                    None => config_changes = None,
-+                    None => watching_config = false,
-                 }
-             }
-             item = outbound_rx.recv() => {
--                let Some(item) = item else { break };
-+                let Some(item) = item else { break Relay::Finished };
-                 match item {
-                     Outbound::Control(payload) => {
-                         let envelope = WebClientToWebServerControlMessage {
-@@ -449,27 +602,40 @@ async fn pump(
-                         };
-                         let Ok(text) = serde_json::to_string(&envelope) else { continue };
-                         if control_tx.send(Message::Text(text.into())).await.is_err() {
--                            break;
-+                            break Relay::Lost;
-                         }
-                     },
--                    Outbound::Close => break,
-+                    Outbound::Close => break Relay::Finished,
-                     Outbound::Dropped(_) => {},
-                 }
-             }
-             message = terminal_ws.next() => {
-                 match message {
-                     Some(Ok(Message::Binary(frame))) => {
--                        if deliver(&inbound_tx, Inbound::Frame(frame.to_vec())).is_err() {
--                            break;
-+                        if deliver(inbound_tx, Inbound::Frame(frame.to_vec())).is_err() {
-+                            break Relay::Finished;
-                         }
-                     },
-                     Some(Ok(Message::Text(text))) => {
--                        if deliver(&inbound_tx, Inbound::Ansi(text.to_string())).is_err() {
--                            break;
-+                        if deliver(inbound_tx, Inbound::Ansi(text.to_string())).is_err() {
-+                            break Relay::Finished;
-                         }
-                     },
-+                    Some(Ok(Message::Close(frame))) => {
-+                        break if ended_on_purpose || kicked_by_host(frame) {
-+                            Relay::Finished
-+                        } else {
-+                            Relay::Lost
-+                        };
-+                    },
-                     Some(Ok(_)) => {},
--                    Some(Err(_)) | None => break,
-+                    Some(Err(_)) | None => {
-+                        break if ended_on_purpose {
-+                            Relay::Finished
-+                        } else {
-+                            Relay::Lost
-+                        };
-+                    },
-                 }
-             }
-             message = control_rx.next() => {
-@@ -477,22 +643,44 @@ async fn pump(
-                     Some(Ok(Message::Text(text))) => {
-                         match serde_json::from_str::<WebServerToWebClientControlMessage>(&text) {
-                             Ok(control) => {
--                                if deliver(&inbound_tx, Inbound::Control(control)).is_err() {
--                                    break;
-+                                if matches!(
-+                                    control,
-+                                    WebServerToWebClientControlMessage::Exit { .. }
-+                                ) {
-+                                    ended_on_purpose = true;
-+                                }
-+                                if deliver(inbound_tx, Inbound::Control(control)).is_err() {
-+                                    break Relay::Finished;
-                                 }
-                             },
-                             Err(_) => {},
-                         }
-                     },
-+                    Some(Ok(Message::Close(frame))) => {
-+                        break if ended_on_purpose || kicked_by_host(frame) {
-+                            Relay::Finished
-+                        } else {
-+                            Relay::Lost
-+                        };
-+                    },
-                     Some(Ok(_)) => {},
--                    Some(Err(_)) | None => break,
-+                    Some(Err(_)) | None => {
-+                        break if ended_on_purpose {
-+                            Relay::Finished
-+                        } else {
-+                            Relay::Lost
-+                        };
-+                    },
-                 }
-             }
-         }
--    }
-+    };
- 
--    let _ = control_tx.send(Message::Close(None)).await;
--    let _ = terminal_ws.close(None).await;
-+    if let Relay::Finished = outcome {
-+        let _ = control_tx.send(Message::Close(None)).await;
-+        let _ = terminal_ws.close(None).await;
-+    }
-+    outcome
- }
- 
- fn deliver(inbound_tx: &Sender<ServerToClientMsg>, wire: Inbound) -> std::result::Result<(), ()> {
-@@ -919,4 +1107,69 @@ mod tests {
-             "one edit woke the remote window more than once, so the reload would be applied twice"
-         );
+
++#[cfg(feature = "web_server_capability")]
++async fn run_remote_client_connection(
++    os_input: &dyn ClientOsApi,
++    connections: &mut remote_attach::WebSocketConnections,
++    nested_session_name: Option<&str>,
++    host_contacted: &std::sync::atomic::AtomicBool,
++    async_stdin: &mut dyn AsyncStdin,
++    async_signals: &mut dyn AsyncSignals,
++) -> RemoteTerminalLoopOutcome {
+     let synchronised_output = match os_input.env_variable("TERM").as_deref() {
+         Some("alacritty") => Some(SyncOutput::DCS),
+         _ => None,
+     };
+
+-    let mut async_stdin: Box<dyn AsyncStdin> = os_input.get_async_stdin_reader();
+-    let mut async_signals: Box<dyn AsyncSignals> = os_input
+-        .get_async_signal_listener()
+-        .map_err(|e| RemoteClientError::IoError(e))?;
+-
+-    let create_resize_message = |size: Size| {
+-        Message::Text(
+-            serde_json::to_string(&WebClientToWebServerControlMessage {
+-                web_client_id: connections.web_client_id.clone(),
+-                payload: WebClientToWebServerControlMessagePayload::TerminalResize(size),
+-            })
+-            .unwrap()
+-            .into(),
+-        )
+-    };
+-
+     // send size on startup
+     let new_size = os_input.get_terminal_size();
+-    if let Err(e) = connections
+-        .control_ws
+-        .send(create_resize_message(new_size))
+-        .await
+-    {
++    let resize_message = terminal_resize_message(&connections.web_client_id, new_size);
++    if let Err(e) = connections.control_ws.send(resize_message).await {
+         log::error!("Failed to send resize message: {}", e);
++        return RemoteTerminalLoopOutcome::Disconnected;
      }
+
+     let mut nested_frame_extractor = nested_session::NestedFrameExtractor::new();
+@@ -721,6 +860,9 @@ pub async fn run_remote_client_terminal_loop(
+         nested_session::reannounce_check_interval_ms(),
+     ));
+     reannounce_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
++    let mut last_control_activity = Instant::now();
++    let mut control_activity_check = tokio::time::interval(Duration::from_secs(5));
++    control_activity_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+
+     loop {
+         tokio::select! {
+@@ -753,6 +895,7 @@ pub async fn run_remote_client_terminal_loop(
+                                     );
+                                     if let Err(e) = connections.control_ws.send(control_msg).await {
+                                         log::error!("Failed to forward nested session frame over control WebSocket: {}", e);
++                                        return RemoteTerminalLoopOutcome::Disconnected;
+                                     }
+                                 },
+                                 None => {},
+@@ -761,26 +904,26 @@ pub async fn run_remote_client_terminal_loop(
+                         if !cleaned.is_empty() {
+                             if let Err(e) = connections.terminal_ws.send(Message::Binary(cleaned.into())).await {
+                                 log::error!("Failed to send stdin to terminal WebSocket: {}", e);
+-                                break;
++                                return RemoteTerminalLoopOutcome::Disconnected;
+                             }
+                         }
+                     }
+                     Ok(_) => {
+                         // Empty buffer means EOF
+-                        break;
++                        return RemoteTerminalLoopOutcome::Finished;
+                     }
+                     Err(e) => {
+                         log::error!("Error reading from stdin: {}", e);
+-                        break;
++                        return RemoteTerminalLoopOutcome::Finished;
+                     }
+                 }
+             }
+
+             _ = reannounce_check.tick() => {
+-                if let Some(session_name) = &nested_session_name {
++                if let Some(session_name) = nested_session_name {
+                     if reannounce_scheduler.on_tick(std::time::Instant::now()) {
+                         let announce = nested_session::NestedSessionMessage::Announce {
+-                            session_name: session_name.clone(),
++                            session_name: session_name.to_owned(),
+                             capabilities: vec![
+                                 nested_session::NestedSessionCapability::NestedControl,
+                                 nested_session::NestedSessionCapability::HintReporting,
+@@ -797,18 +940,27 @@ pub async fn run_remote_client_terminal_loop(
+                 }
+             }
+
++            _ = control_activity_check.tick() => {
++                if last_control_activity.elapsed() >= REMOTE_LINK_IDLE_TIMEOUT {
++                    log::warn!("The remote session connection stopped responding");
++                    return RemoteTerminalLoopOutcome::Disconnected;
++                }
++            }
 +
-+    #[test]
-+    fn a_lost_link_widens_the_gap_between_attempts_and_stops_widening() {
-+        let mut backoff = Backoff::new();
-+        let delays: Vec<_> = (0..8).map(|_| backoff.next_delay()).collect();
-+        assert_eq!(
-+            delays,
-+            vec![
-+                REATTACH_MIN_DELAY,
-+                Duration::from_millis(500),
-+                Duration::from_secs(1),
-+                Duration::from_secs(2),
-+                Duration::from_secs(4),
-+                REATTACH_MAX_DELAY,
-+                REATTACH_MAX_DELAY,
-+                REATTACH_MAX_DELAY,
-+            ],
-+            "the gap grows so a long outage does not flood the server, and stops growing so a \
-+             short one is still quick"
-+        );
-+    }
-+
-+    #[test]
-+    fn only_a_lost_link_is_worth_retrying() {
-+        use zellij_client::RemoteClientError as E;
-+        assert!(retryable(&E::ConnectionFailed(
-+            "connection refused".to_owned()
-+        )));
-+        assert!(retryable(&E::IoError(std::io::Error::new(
-+            std::io::ErrorKind::ConnectionReset,
-+            "reset"
-+        ))));
-+        assert!(
-+            !retryable(&E::InvalidAuthToken),
-+            "a wrong token does not heal by waiting"
-+        );
-+        assert!(
-+            !retryable(&E::SessionTokenExpired),
-+            "an expired session token needs a new `--token`"
-+        );
-+        assert!(
-+            !retryable(&E::Unauthorized),
-+            "a refused client does not heal by waiting"
-+        );
-+    }
-+
-+    #[test]
-+    fn a_client_the_host_kicked_is_not_reattached() {
-+        let kicked = CloseFrame {
-+            code: CloseCode::Library(4001),
-+            reason: "Connection closed".into(),
-+        };
-+        assert!(
-+            kicked_by_host(Some(kicked)),
-+            "4001 means the host closed this client on purpose"
-+        );
-+        assert!(!kicked_by_host(Some(CloseFrame {
-+            code: CloseCode::Normal,
-+            reason: "bye".into(),
-+        })));
-+        assert!(
-+            !kicked_by_host(None),
-+            "a close without a code is a lost link, not a decision"
-+        );
-+    }
+             // Handle signals
+-            Some(signal) = async_signals.recv() => {
++            signal = async_signals.recv() => {
+                 match signal {
+-                    crate::os_input_output::SignalEvent::Resize => {
++                    Some(crate::os_input_output::SignalEvent::Resize) => {
+                         let new_size = os_input.get_terminal_size();
+-                        if let Err(e) = connections.control_ws.send(create_resize_message(new_size)).await {
++                        let resize_message =
++                            terminal_resize_message(&connections.web_client_id, new_size);
++                        if let Err(e) = connections.control_ws.send(resize_message).await {
+                             log::error!("Failed to send resize message: {}", e);
+-                            break;
++                            return RemoteTerminalLoopOutcome::Disconnected;
+                         }
+                     }
+-                    crate::os_input_output::SignalEvent::Quit => {
+-                        break;
++                    Some(crate::os_input_output::SignalEvent::Quit) | None => {
++                        return RemoteTerminalLoopOutcome::Finished;
+                     }
+                 }
+             }
+@@ -850,22 +1002,29 @@ pub async fn run_remote_client_terminal_loop(
+                         }
+                         stdout.flush().expect("could not flush");
+                     }
+-                    Some(Ok(Message::Close(_))) => {
+-                        break;
++                    Some(Ok(Message::Close(frame))) => {
++                        return if close_ends_remote_session(&frame) {
++                            RemoteTerminalLoopOutcome::Finished
++                        } else {
++                            RemoteTerminalLoopOutcome::Disconnected
++                        };
+                     }
+                     Some(Err(e)) => {
+                         log::error!("Error: {}", e);
+-                        break;
++                        return RemoteTerminalLoopOutcome::Disconnected;
+                     }
+                     None => {
+                         log::error!("Received empty message from web server");
+-                        break;
++                        return RemoteTerminalLoopOutcome::Disconnected;
+                     }
+                     _ => {}
+                 }
+             }
+
+             control_msg = connections.control_ws.next() => {
++                if matches!(&control_msg, Some(Ok(_))) {
++                    last_control_activity = Instant::now();
++                }
+                 match control_msg {
+                     Some(Ok(Message::Text(msg))) => {
+                         let deserialized_msg: Result<WebServerToWebClientControlMessage, _> =
+@@ -876,8 +1035,11 @@ pub async fn run_remote_client_terminal_loop(
+                             }
+                             Ok(WebServerToWebClientControlMessage::QueryTerminalSize) => {
+                                 let new_size = os_input.get_terminal_size();
+-                                if let Err(e) = connections.control_ws.send(create_resize_message(new_size)).await {
++                                let resize_message =
++                                    terminal_resize_message(&connections.web_client_id, new_size);
++                                if let Err(e) = connections.control_ws.send(resize_message).await {
+                                     log::error!("Failed to send resize message: {}", e);
++                                    return RemoteTerminalLoopOutcome::Disconnected;
+                                 }
+                             }
+                             Ok(WebServerToWebClientControlMessage::Log { lines }) => {
+@@ -904,6 +1066,7 @@ pub async fn run_remote_client_terminal_loop(
+                             Ok(WebServerToWebClientControlMessage::ForwardQueryToHost{ .. }) => {
+                             }
+                             Ok(WebServerToWebClientControlMessage::Exit{ .. }) => {
++                                return RemoteTerminalLoopOutcome::Finished;
+                             }
+                             Err(e) => {
+                                 log::debug!("Ignoring unrecognized control message: {}", e);
+@@ -911,14 +1074,18 @@ pub async fn run_remote_client_terminal_loop(
+                         }
+
+                     }
+-                    Some(Ok(Message::Close(_))) => {
+-                        break;
++                    Some(Ok(Message::Close(frame))) => {
++                        return if close_ends_remote_session(&frame) {
++                            RemoteTerminalLoopOutcome::Finished
++                        } else {
++                            RemoteTerminalLoopOutcome::Disconnected
++                        };
+                     }
+                     Some(Err(e)) => {
+                         log::error!("{}", e);
+-                        break;
++                        return RemoteTerminalLoopOutcome::Disconnected;
+                     }
+-                    None => break,
++                    None => return RemoteTerminalLoopOutcome::Disconnected,
+                     _ => {}
+                 }
+             }
+@@ -926,7 +1093,7 @@ pub async fn run_remote_client_terminal_loop(
+         }
+     }
+
+-    Ok(None)
++    RemoteTerminalLoopOutcome::Finished
  }
+
+ #[cfg(feature = "web_server_capability")]
+@@ -942,7 +1109,7 @@ pub fn start_remote_client(
+ ) -> Result<Option<ConnectToSession>, RemoteClientError> {
+     info!("Starting Zellij client!");
+
+-    let remote_session_name = remote_session_url
++    let url_session_name = remote_session_url
+         .trim_end_matches('/')
+         .rsplit('/')
+         .next()
+@@ -951,10 +1118,10 @@ pub fn start_remote_client(
+
+     let runtime = crate::async_runtime(async_worker_tasks);
+
+-    let connections = remote_attach::attach_to_remote_session(
++    let mut connections = remote_attach::attach_to_remote_session(
+         runtime.clone(),
+         remote_session_url,
+-        token,
++        token.clone(),
+         remember,
+         forget,
+         ca_cert.as_deref(),
+@@ -962,6 +1129,15 @@ pub fn start_remote_client(
+         remote_attach::ClientDeclaration::default(),
+         remote_attach::Prompting::Interactive,
+     )?;
++    let mut remote_session_name = if connections.session_name.is_empty() {
++        url_session_name
++    } else {
++        connections.session_name.clone()
++    };
++    let mut async_stdin = os_input.get_async_stdin_reader();
++    let mut async_signals = os_input
++        .get_async_signal_listener()
++        .map_err(RemoteClientError::IoError)?;
+
+     let reconnect_to_session = None;
+     os_input.unset_raw_mode().unwrap();
+@@ -1033,12 +1209,47 @@ pub fn start_remote_client(
+         std::process::exit(exit_status);
+     };
+
+-    runtime.block_on(run_remote_client_terminal_loop(
+-        os_input.clone(),
+-        connections,
+-        Some(remote_session_name.clone()),
+-        host_contacted.clone(),
+-    ))?;
++    let mut reconnect_error = None;
++    loop {
++        let outcome = runtime.block_on(run_remote_client_connection(
++            os_input.as_ref(),
++            &mut connections,
++            Some(remote_session_name.as_str()),
++            host_contacted.as_ref(),
++            async_stdin.as_mut(),
++            async_signals.as_mut(),
++        ));
++        match outcome {
++            RemoteTerminalLoopOutcome::Finished => break,
++            RemoteTerminalLoopOutcome::Disconnected => {
++                let session_name = connections.session_name.clone();
++                let session_token = connections.session_token.clone();
++                drop(connections);
++                match reattach_remote_client(
++                    &runtime,
++                    remote_session_url,
++                    &session_name,
++                    token.as_deref(),
++                    session_token,
++                    remember,
++                    ca_cert.as_deref(),
++                    insecure,
++                ) {
++                    Ok(next) => {
++                        if !next.session_name.is_empty() {
++                            remote_session_name = next.session_name.clone();
++                        }
++                        connections = next;
++                        os_input.discard_pending_input();
++                    },
++                    Err(error) => {
++                        reconnect_error = Some(error);
++                        break;
++                    },
++                }
++            },
++        }
++    }
+
+     if says_goodbye_to_host(
+         host_contacted.load(std::sync::atomic::Ordering::Relaxed),
+@@ -1051,11 +1262,17 @@ pub fn start_remote_client(
+         let _ = stdout.flush();
+     }
+
+-    let exit_msg = String::from("Bye from Zellij!");
++    let (exit_msg, exit_status) = match reconnect_error {
++        Some(error) => (
++            format!("Lost connection to the Zellij session: {}", error),
++            1,
++        ),
++        None => (String::from("Bye from Zellij!"), 0),
++    };
+
+     if reconnect_to_session.is_none() {
+-        reset_controlling_terminal_state(exit_msg, 0);
+-        std::process::exit(0);
++        reset_controlling_terminal_state(exit_msg, exit_status);
++        std::process::exit(exit_status);
+     } else {
+         let clear_screen = "\u{1b}[2J";
+         let mut stdout = os_input.get_stdout_writer();
+diff --git a/zellij-client/src/remote_attach/auth.rs b/zellij-client/src/remote_attach/auth.rs
+index dccb4f3..b311f8b 100644
+--- a/zellij-client/src/remote_attach/auth.rs
++++ b/zellij-client/src/remote_attach/auth.rs
+@@ -13,6 +13,8 @@ struct LoginRequest {
+ #[derive(Deserialize)]
+ pub struct SessionResponse {
+     pub web_client_id: String,
++    #[serde(default)]
++    pub session_name: String,
+ }
+
+ fn session_url(server_base_url: &str, session_name: &str) -> String {
+@@ -35,7 +37,7 @@ pub async fn authenticate(
+     session_name: &str,
+     ca_cert: Option<&std::path::Path>,
+     insecure: bool,
+-) -> Result<(String, HttpClientWithCookies, Option<String>), RemoteClientError> {
++) -> Result<(String, HttpClientWithCookies, Option<String>, String), RemoteClientError> {
+     let http_client = HttpClientWithCookies::new(ca_cert, insecure)
+         .map_err(|e| RemoteClientError::Other(Box::new(e)))?;
+
+@@ -115,7 +117,12 @@ pub async fn authenticate(
+         None
+     };
+
+-    Ok((session_data.web_client_id, http_client, session_token))
++    Ok((
++        session_data.web_client_id,
++        http_client,
++        session_token,
++        session_data.session_name,
++    ))
+ }
+
+ pub async fn validate_session_token(
+@@ -124,7 +131,7 @@ pub async fn validate_session_token(
+     session_name: &str,
+     ca_cert: Option<&std::path::Path>,
+     insecure: bool,
+-) -> Result<(String, HttpClientWithCookies), RemoteClientError> {
++) -> Result<(String, HttpClientWithCookies, String), RemoteClientError> {
+     let http_client = HttpClientWithCookies::new(ca_cert, insecure)
+         .map_err(|e| RemoteClientError::Other(Box::new(e)))?;
+
+@@ -158,7 +165,11 @@ pub async fn validate_session_token(
+                 .map_err(|e| RemoteClientError::Other(Box::new(e)))?;
+             let session_data: SessionResponse = serde_json::from_str(&response_body)
+                 .map_err(|e| RemoteClientError::Other(Box::new(e)))?;
+-            Ok((session_data.web_client_id, http_client))
++            Ok((
++                session_data.web_client_id,
++                http_client,
++                session_data.session_name,
++            ))
+         },
+     }
+ }
+diff --git a/zellij-client/src/remote_attach/mod.rs b/zellij-client/src/remote_attach/mod.rs
+index 4654753..d43342f 100644
+--- a/zellij-client/src/remote_attach/mod.rs
++++ b/zellij-client/src/remote_attach/mod.rs
+@@ -106,6 +106,7 @@ fn try_to_connect_with_saved_session_token(
+                 ca_cert_owned.as_deref(),
+                 insecure,
+                 declaration,
++                None,
+             )
+             .await
+         }) {
+@@ -173,7 +174,7 @@ fn authenticate_with_retry(
+         }) {
+             Ok((connections, session_token_opt)) => {
+                 // Save session token if we got one
+-                if let Some(session_token) = session_token_opt {
++                if let (true, Some(session_token)) = (remember, session_token_opt) {
+                     let server_url = extract_server_url(remote_session_url)?;
+                     let _ = remote_session_tokens::save_session_token(&server_url, &session_token);
+                 }
+@@ -227,7 +228,7 @@ async fn remote_attach(
+ ) -> Result<(websockets::WebSocketConnections, Option<String>), RemoteClientError> {
+     let server_base_url = extract_server_url(server_url)?;
+     let session_name = extract_session_name(server_url)?;
+-    let (web_client_id, http_client, session_token) = auth::authenticate(
++    let (web_client_id, http_client, session_token, response_session_name) = auth::authenticate(
+         &server_base_url,
+         auth_token,
+         remember_me,
+@@ -236,7 +237,7 @@ async fn remote_attach(
+         insecure,
+     )
+     .await?;
+-    let connections = websockets::establish_websocket_connections(
++    let mut connections = websockets::establish_websocket_connections(
+         &web_client_id,
+         &http_client,
+         &server_base_url,
+@@ -247,6 +248,9 @@ async fn remote_attach(
+     )
+     .await
+     .map_err(|e| RemoteClientError::ConnectionFailed(e.to_string()))?;
++    if !response_session_name.is_empty() {
++        connections.session_name = response_session_name;
++    }
+     Ok((connections, session_token))
+ }
+
+@@ -256,10 +260,13 @@ async fn remote_attach_with_session_token(
+     ca_cert: Option<&std::path::Path>,
+     insecure: bool,
+     declaration: ClientDeclaration,
++    requested_session_name: Option<&str>,
+ ) -> Result<websockets::WebSocketConnections, RemoteClientError> {
+     let server_base_url = extract_server_url(server_url)?;
+-    let session_name = extract_session_name(server_url)?;
+-    let (web_client_id, http_client) = auth::validate_session_token(
++    let session_name = requested_session_name
++        .map(str::to_owned)
++        .unwrap_or(extract_session_name(server_url)?);
++    let (web_client_id, http_client, response_session_name) = auth::validate_session_token(
+         &server_base_url,
+         session_token,
+         &session_name,
+@@ -267,7 +274,7 @@ async fn remote_attach_with_session_token(
+         insecure,
+     )
+     .await?;
+-    let connections = websockets::establish_websocket_connections(
++    let mut connections = websockets::establish_websocket_connections(
+         &web_client_id,
+         &http_client,
+         &server_base_url,
+@@ -278,9 +285,36 @@ async fn remote_attach_with_session_token(
+     )
+     .await
+     .map_err(|e| RemoteClientError::ConnectionFailed(e.to_string()))?;
++    if !response_session_name.is_empty() {
++        connections.session_name = response_session_name;
++    }
+     Ok(connections)
+ }
+
++pub(crate) fn reconnect_to_remote_session(
++    runtime: Handle,
++    remote_session_url: &str,
++    session_name: &str,
++    session_token: &str,
++    ca_cert: Option<&std::path::Path>,
++    insecure: bool,
++    declaration: ClientDeclaration,
++) -> Result<WebSocketConnections, RemoteClientError> {
++    let ca_cert = ca_cert.map(std::path::Path::to_path_buf);
++    let session_name = session_name.to_owned();
++    runtime.block_on(async move {
++        remote_attach_with_session_token(
++            remote_session_url,
++            session_token,
++            ca_cert.as_deref(),
++            insecure,
++            declaration,
++            Some(&session_name),
++        )
++        .await
++    })
++}
++
+ pub fn extract_server_url(full_url: &str) -> Result<String, RemoteClientError> {
+     let parsed = url::Url::parse(full_url)?;
+     let mut base_url = parsed.clone();
+diff --git a/zellij-client/src/remote_attach/unit/remote_attach_tests.rs b/zellij-client/src/remote_attach/unit/remote_attach_tests.rs
+index 99d7f76..ce8ed04 100644
+--- a/zellij-client/src/remote_attach/unit/remote_attach_tests.rs
++++ b/zellij-client/src/remote_attach/unit/remote_attach_tests.rs
+@@ -519,7 +519,11 @@ mod tests {
+         )
+         .await;
+
+-        assert!(result.is_ok(), "Connection should succeed");
++        let connections = result.expect("Connection should succeed");
++        assert!(
++            connections.session_token.is_some(),
++            "The in-memory connection must keep the session token for reconnects"
++        );
+
+         // Verify token was saved
+         let saved_token = remote_session_tokens::get_session_token(&base_url);
+@@ -554,7 +558,12 @@ mod tests {
+         )
+         .await;
+
+-        assert!(result.is_ok(), "Connection should succeed");
++        let connections = result.expect("Connection should succeed");
++        assert!(
++            connections.session_token.is_some(),
++            "The in-memory connection must keep the session token even when it is not persisted"
++        );
++        assert_eq!(connections.session_name, "session-name");
+
+         // Verify token was NOT saved
+         let saved_token = remote_session_tokens::get_session_token(&base_url);
+diff --git a/zellij-client/src/remote_attach/websockets.rs b/zellij-client/src/remote_attach/websockets.rs
+index 5363054..76ebae5 100644
+--- a/zellij-client/src/remote_attach/websockets.rs
++++ b/zellij-client/src/remote_attach/websockets.rs
+@@ -174,6 +174,8 @@ pub struct WebSocketConnections {
+     pub terminal_ws: WebSocketStream<MaybeTls>,
+     pub control_ws: WebSocketStream<MaybeTls>,
+     pub web_client_id: String,
++    pub session_name: String,
++    pub session_token: Option<String>,
+ }
+
+ #[derive(Debug, Clone, Copy, Default)]
+@@ -310,6 +312,8 @@ pub async fn establish_websocket_connections(
+         terminal_ws,
+         control_ws,
+         web_client_id: web_client_id.to_owned(),
++        session_name: session_name.to_owned(),
++        session_token: http_client.get_cookie("session_token"),
+     })
+ }
+
+diff --git a/zellij-client/src/unit/terminal_loop_tests.rs b/zellij-client/src/unit/terminal_loop_tests.rs
+index 8578a6c..bfb757a 100644
+--- a/zellij-client/src/unit/terminal_loop_tests.rs
++++ b/zellij-client/src/unit/terminal_loop_tests.rs
+@@ -14,6 +14,8 @@ use std::sync::{Arc, Mutex};
+ use std::time::Duration;
+ use tokio::net::TcpStream;
+ use tokio::sync::mpsc;
++use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
++use tokio_tungstenite::tungstenite::protocol::CloseFrame;
+ use tokio_tungstenite::tungstenite::Message;
+ use zellij_utils::data::Palette;
+ use zellij_utils::errors::ErrorContext;
+@@ -357,6 +359,8 @@ async fn test_stdin_forwarded_to_terminal_websocket() {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-stdin".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     };
+
+     let (stdin_tx, stdin_rx) = mpsc::unbounded_channel();
+@@ -431,6 +435,8 @@ async fn test_terminal_output_written_to_stdout() {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-stdout".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     };
+
+     let (_stdin_tx, stdin_rx) = mpsc::unbounded_channel();
+@@ -510,6 +516,8 @@ async fn test_resize_signal_sends_control_message() {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-resize".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     };
+
+     let (_stdin_tx, stdin_rx) = mpsc::unbounded_channel();
+@@ -603,6 +611,8 @@ async fn test_quit_signal_exits_loop() {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-quit".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     };
+
+     let (_stdin_tx, stdin_rx) = mpsc::unbounded_channel();
+@@ -663,6 +673,8 @@ async fn test_websocket_close_exits_loop() {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-close".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     };
+
+     let (_stdin_tx, stdin_rx) = mpsc::unbounded_channel();
+@@ -726,6 +738,8 @@ async fn test_control_message_handling() {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-control".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     };
+
+     let (_stdin_tx, stdin_rx) = mpsc::unbounded_channel();
+@@ -833,6 +847,8 @@ async fn connect_mock_ws(port: u16) -> WebSocketConnections {
+         terminal_ws,
+         control_ws,
+         web_client_id: "test-nested".to_string(),
++        session_name: String::new(),
++        session_token: None,
+     }
+ }
+
+@@ -958,3 +974,25 @@ async fn test_nested_announce_ack_is_relayed_over_control_websocket() {
+         .expect("Loop didn't exit")
+         .unwrap();
+ }
++
++#[test]
++fn a_closed_session_stops_but_a_heartbeat_timeout_reconnects() {
++    let closed = Some(CloseFrame {
++        code: CloseCode::Normal,
++        reason: "Connection closed".into(),
++    });
++    assert!(crate::close_ends_remote_session(&closed));
++
++    let kicked = Some(CloseFrame {
++        code: CloseCode::from(4001u16),
++        reason: "Connection closed".into(),
++    });
++    assert!(crate::close_ends_remote_session(&kicked));
++
++    let timed_out = Some(CloseFrame {
++        code: CloseCode::Again,
++        reason: "Connection timed out".into(),
++    });
++    assert!(!crate::close_ends_remote_session(&timed_out));
++    assert!(!crate::close_ends_remote_session(&None));
++}
+diff --git a/zellij-client/src/web_client/websocket_handlers.rs b/zellij-client/src/web_client/websocket_handlers.rs
+index 757f6d0..f72626a 100644
+--- a/zellij-client/src/web_client/websocket_handlers.rs
++++ b/zellij-client/src/web_client/websocket_handlers.rs
+@@ -169,7 +169,7 @@ async fn handle_ws_control(socket: WebSocket, params: ControlParams, state: AppS
+                             web_client_id
+                         );
+                         let _ = heartbeat_tx.send(Message::Close(Some(CloseFrame {
+-                            code: close_code::NORMAL,
++                            code: close_code::AGAIN,
+                             reason: "Connection timed out".into(),
+                         })));
+                         break;

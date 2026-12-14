@@ -53,9 +53,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # the probe's default patch fuzz can also mistake a patch for one that was merged
   # upstream and silently drop it. Drop this patch once a release contains the fix.
   #
-  # remote-reconnect.patch is not upstreamed: zellij-terminal's remote transport
-  # ends its client loop when the WebSocket drops, so changing Wi-Fi networks kills
-  # the window while the session lives on the server. Rebase it on each bump.
+  # remote-reconnect.patch is not upstreamed: the `zellij attach <url>` TUI client
+  # exits when its WebSocket drops, so changing Wi-Fi networks ends the client
+  # while the session lives on the server. Rebase it on each bump.
   postPatch = ''
     patch -p1 < ${./wide-cursor.patch}
     patch -p1 < ${./remote-reconnect.patch}
