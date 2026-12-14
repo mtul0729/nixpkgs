@@ -1,5 +1,5 @@
 diff --git a/zellij-client/src/lib.rs b/zellij-client/src/lib.rs
-index 2260b32..62d022a 100644
+index 2260b32..fbf86cd 100644
 --- a/zellij-client/src/lib.rs
 +++ b/zellij-client/src/lib.rs
 @@ -42,14 +42,31 @@ pub use server_launch::{launch_style, spawn_server, spawn_server_with, LaunchSty
@@ -124,11 +124,11 @@ index 2260b32..62d022a 100644
 +    loop {
 +        let declaration = remote_attach::ClientDeclaration::default();
 +        let attempt = match session_token.as_deref() {
-+            Some(session_token) => match remote_attach::reconnect_to_remote_session(
++            Some(saved_session_token) => match remote_attach::reconnect_to_remote_session(
 +                runtime.clone(),
 +                remote_session_url,
 +                session_name,
-+                session_token,
++                saved_session_token,
 +                ca_cert,
 +                insecure,
 +                declaration,
@@ -385,16 +385,15 @@ index 2260b32..62d022a 100644
                      _ => {}
                  }
              }
-@@ -926,7 +1093,7 @@ pub async fn run_remote_client_terminal_loop(
+@@ -926,7 +1093,6 @@ pub async fn run_remote_client_terminal_loop(
          }
      }
 
 -    Ok(None)
-+    RemoteTerminalLoopOutcome::Finished
  }
 
  #[cfg(feature = "web_server_capability")]
-@@ -942,7 +1109,7 @@ pub fn start_remote_client(
+@@ -942,7 +1108,7 @@ pub fn start_remote_client(
  ) -> Result<Option<ConnectToSession>, RemoteClientError> {
      info!("Starting Zellij client!");
 
@@ -403,7 +402,7 @@ index 2260b32..62d022a 100644
          .trim_end_matches('/')
          .rsplit('/')
          .next()
-@@ -951,10 +1118,10 @@ pub fn start_remote_client(
+@@ -951,10 +1117,10 @@ pub fn start_remote_client(
 
      let runtime = crate::async_runtime(async_worker_tasks);
 
@@ -416,7 +415,7 @@ index 2260b32..62d022a 100644
          remember,
          forget,
          ca_cert.as_deref(),
-@@ -962,6 +1129,15 @@ pub fn start_remote_client(
+@@ -962,6 +1128,15 @@ pub fn start_remote_client(
          remote_attach::ClientDeclaration::default(),
          remote_attach::Prompting::Interactive,
      )?;
@@ -432,7 +431,7 @@ index 2260b32..62d022a 100644
 
      let reconnect_to_session = None;
      os_input.unset_raw_mode().unwrap();
-@@ -1033,12 +1209,47 @@ pub fn start_remote_client(
+@@ -1033,12 +1208,47 @@ pub fn start_remote_client(
          std::process::exit(exit_status);
      };
 
@@ -486,7 +485,7 @@ index 2260b32..62d022a 100644
 
      if says_goodbye_to_host(
          host_contacted.load(std::sync::atomic::Ordering::Relaxed),
-@@ -1051,11 +1262,17 @@ pub fn start_remote_client(
+@@ -1051,11 +1261,17 @@ pub fn start_remote_client(
          let _ = stdout.flush();
      }
 
