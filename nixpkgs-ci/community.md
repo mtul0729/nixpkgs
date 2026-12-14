@@ -255,8 +255,8 @@ PR head 往往基于较新的上游分支，不能直接替换当前打包版本
 钉住 commit；直接使用 head 作为 `src` 时，使用 `<version>-unstable-<date>` 版本号。不要用
 PR 的 `.diff` URL，作者 force-push 后内容会变。
 
-构建交给 `build-branch.yml`，步骤见 [`usage.md`](usage.md) 的“验证一次运行”。评估分支不
-写进 `branches.toml`。
+构建交给 `build-branch.yml`，步骤见 [`ci.md`](ci.md) 的“运行和排查”。评估分支不写进
+`branches.toml`。
 
 读 diff 只能确认代码想做什么，不能证明效果。按 PR 声称的结果做一次可观察验证：
 
