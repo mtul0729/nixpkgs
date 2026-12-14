@@ -104,7 +104,10 @@ git reset --hard origin/master         # 在根 checkout 里执行
 不能写 `git merge --ff-only`：CI 每小时把整个栈 rebase 到新的 `nixos-unstable` 上并
 force-push，远端历史因此被重写，本地的 `master` 从来不是新尖端的祖先，fast-forward 按设计
 就不可能成功。`reset --hard` 只会丢掉在根 checkout 里手工做过的改动 —— 那里本来就不该有；
-`git status --short` 不为空时先停下来，不要 reset。
+`git status --short` 不为空时先停下来，不要 reset。旧 HEAD 仍在 reflog 里
+（`git reset --hard HEAD@{1}` 可取回）。rebase 在这里没有好处：它会把内容已经在新历史里的
+旧 CI commit 逐条重放，patch 相同的被丢掉、不同的则把同样的内容再做一遍，而且要为每个中间
+commit 从 partial clone 取树 —— 这个 checkout 要的是“对齐视图”，不是“整合分叉”。
 
 ## 在 master 上工作
 
