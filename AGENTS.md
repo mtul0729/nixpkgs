@@ -84,9 +84,9 @@ git rebase origin/master
 当前的 `nixos-unstable` 上并 force-push 结果，所以推送被拒时先
 `git fetch origin master && git rebase origin/master` 再推。
 
-不要为了只留一条 commit 而把历史压平，也不要 amend 已发布的 commit。这个文件和
-`nixpkgs-ci/README.md` 里每条规则都值得单独一条 commit；压平会丢掉“为什么”，重写远端 commit
-意味着 force-push，而它已经让我们吃过 stale-lease 失败和丢掉一个上午的亏。
+不要为了只留一条 commit 而把历史压平，也不要 amend 已发布的 commit。`nixpkgs-ci/` 和这个
+文件里每条规则都值得单独一条 commit；压平会丢掉“为什么”，重写远端 commit 意味着 force-push，
+而它已经让我们吃过 stale-lease 失败和丢掉一个上午的亏。
 
 ## 分支卫生
 
@@ -173,7 +173,7 @@ git push --force-with-lease=refs/heads/<branch>:<old sha> \
 - 默认 `nix-update-script` 消费的、基于 tag 的 `fetchFromGitHub`，在 CI 还跑 `nix-update`
   1.16.0 期间用 `rev = "v${version}"`，不要用 `tag = ...`。`tag` 的写法会把 `refs/tags/vX`
   暴露成 `rev`，1.16.0 拿它和 feed 的 `vX` 比较，于是每次空跑都当成变了。见
-  `nixpkgs-ci/README.md`。
+  `nixpkgs-ci/ci.md` 的 *update*。
 
 ## 硬性禁止
 
@@ -184,7 +184,7 @@ git push --force-with-lease=refs/heads/<branch>:<old sha> \
   job 用 `--diff-filter=AM` 做 diff。不要加平行的 `<name>-git` 属性。
 - **绝不手工推 `integration`**，也绝不用 `GITHUB_TOKEN` 推 `master` —— 那需要 `PUSH_TOKEN`。
 - **绝不关掉检查来掩盖构建失败。** 包构建不了，就原样留着分支并报告。`doCheck = false` 是
-  `pkg/*` 分支上有意为之的 fork 政策，见 `nixpkgs-ci/README.md` 的 *`pkg/` 分支上的测试*。
+  `pkg/*` 分支上有意为之的 fork 政策，见 `nixpkgs-ci/ci.md` 的 *`pkg/` 分支上的测试*。
   PR 分支必须满足上游的测试要求。
 - **绝不把 `pkg/*` 分支变成 PR 分支** —— 不原样推，也不 rebase 到 `upstream/master` 上再推。
   复制一份（见 *与上游打交道*）。
