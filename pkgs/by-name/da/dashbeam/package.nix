@@ -31,9 +31,13 @@ let
   src = fetchFromGitHub {
     owner = "tonyantony300";
     repo = "dashbeam";
-    rev = "c767f0ead367a5bf9fb7c52be43de88d19cad27f";
-    hash = "sha256-XMmG8OfBZL1ry312wKwPrx4EpJXQ5J383xA9+W9H7Zs=";
+    rev = "30f40bf2ec0f7bdf72adcd3d7eb4110a71ea1809";
+    hash = "sha256-N4F+aDjWoQoUYxgbnJ7mjQbT0p8PTp0hezIBmq+NDvg=";
   };
+
+  # The CLI currently lives on a temporary upstream feature branch. Keep the
+  # tracked source on main and vendor the branch delta as a static patch.
+  agentCliPatch = ./agent-cli.patch;
 
   commonMeta = {
     description = "P2P file transfer with NAT hole punching, built on iroh";
@@ -54,6 +58,7 @@ let
   dashbeam-gui = rustPlatform.buildRustPackage (finalAttrs: {
     pname = "dashbeam-gui";
     inherit version src;
+    patches = [ agentCliPatch ];
 
     __structuredAttrs = true;
 
@@ -154,6 +159,7 @@ let
   dashbeam-cli = rustPlatform.buildRustPackage {
     pname = "dashbeam-cli";
     inherit version src;
+    patches = [ agentCliPatch ];
 
     cargoRoot = "engine";
     buildAndTestSubdir = "engine";
@@ -182,7 +188,7 @@ symlinkJoin {
     gui = dashbeam-gui;
     updateScript = nix-update-script {
       extraArgs = [
-        "--version=branch=feat/agent-cli-mcp"
+        "--version=branch=main"
         "--version-regex=v?([0-9].*)"
         "--subpackage"
         "cli"
