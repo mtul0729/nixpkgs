@@ -159,7 +159,7 @@ let
   dashbeam-cli = rustPlatform.buildRustPackage {
     pname = "dashbeam-cli";
     inherit version src;
-    patches = [ agentCliPatch ];
+    cargoPatches = [ agentCliPatch ];
 
     cargoRoot = "engine";
     buildAndTestSubdir = "engine";
