@@ -41,8 +41,8 @@ git worktree add ../pkg-<name> -b pkg/<name> upstream/nixos-unstable
 
 1. 声明 `passthru.updateScript = nix-update-script { ... };`，否则机器人不知道怎样更新它。
    `extraArgs` 只在 release feed 需要时加：标签列表被非版本 tag 污染时用 `--version-regex`，
-   跟 commit 时用 `--version=branch=<branch>`。自定义脚本的入口和哈希规则见
-   [`ci.md`](ci.md) 的 *自定义 update script*。
+   跟 commit 时用 `--version=branch=<branch>`；哪些分支可以跟踪见下面的 *分支与补丁*。
+   自定义脚本的入口和哈希规则见 [`ci.md`](ci.md) 的 *自定义 update script*。
 2. **普通版本升级不要手工改。** 推分支，让 `update.yml` 在当前 `nixos-unstable` 上运行
    `nix-update`，验证它实际造出的 candidate，再推送。旧基线上算出的哈希在上游变动后可能已经
    失效，尤其是 cargo 的 vendor staging。
@@ -73,6 +73,25 @@ git worktree add ../pkg-<name> -b pkg/<name> upstream/nixos-unstable
    重试步骤见 [`ci.md`](ci.md) 的 *运行和排查*。
 
 包不符合现有接入形状时，按 [`ci.md`](ci.md) 的 *接入包* 顺序处理。
+
+### 分支与补丁
+
+`--version=branch=<branch>` 只用于上游长期维护的发布线或主线。一个分支在上游 remote 上、
+名字看起来稳定，或只是某个 PR 的目标分支，都不因此成为包的基线：`feat/`、`fix/`、topic
+和 PR 分支是临时改动，不写进源或更新器。
+
+需要尚未发布的改进时，按这个顺序选打包形状：
+
+1. 最新 release 已包含改动：源跟 release。
+2. patch 能落在最新 release 上：源跟 release，改动做成包内 patch。
+3. patch 只能落在长期主线提交上：源跟主线提交，版本按主线提交标记，`updateScript` 继续跟
+   主线，不跟带来改动的临时分支。
+4. 改动无法整理成可维护的 patch：不要假装它属于上游稳定源；停下来说明缺什么，由人决定是否
+   等待发布或改变方案。
+
+`updateScript` 永远跟踪包的长期基线，patch 是包自己的维护内容。patch 只带构建和运行所必需的
+改动，并写明基线、来源（commit/PR）和可以删除的条件。基线更新导致 patch 失配时应让 CI 失败
+并修 patch，不能把更新器改去跟临时分支。
 
 ### 修复构建失败的包
 
