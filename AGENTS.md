@@ -23,6 +23,10 @@
   已有包定义里找承载该上游项目的包。同一个项目新增的可执行文件、插件、workspace 成员或
   打包入口，都复用那条分支和包定义；由它派生的子 derivation 不等于新的 `pkg/*`。只有没有
   任何现有包承载这个上游项目，且它自己是独立打包单元时，才新建分支。
+- **主 checkout 只承载控制面。** 承载 `master` 的主 checkout 始终留在 `master`；不要用
+  `git switch` 或 `git checkout` 把它切到 `pkg/*`、`fix/*`、`pr/*` 等包分支。包改动只在
+  独立 worktree 中检出和提交，主 checkout 只用来查看控制文档、CI 配置和做 `master` 上的
+  改动。
 - **发布前已经构建。** `update` 在 candidate 的每个属性都构建成功后，才把 candidate 推到
   `pkg/*`；`integrate` 在合并后的整棵树都构建成功后，才推 `integration`。手工推
   `integration` 会绕过这道闸门，也会在下次生成时覆盖掉，所以发布只通过 `integrate`。
