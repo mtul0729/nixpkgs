@@ -182,7 +182,8 @@ symlinkJoin {
     gui = dashbeam-gui;
     updateScript = nix-update-script {
       extraArgs = [
-        "--version=branch=main"
+        "--version=branch=feat/agent-cli-mcp"
+        "--version-regex=v?([0-9].*)"
         "--subpackage"
         "cli"
         "--subpackage"
