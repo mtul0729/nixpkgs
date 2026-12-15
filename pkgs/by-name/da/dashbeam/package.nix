@@ -35,8 +35,11 @@ let
     hash = "sha256-N4F+aDjWoQoUYxgbnJ7mjQbT0p8PTp0hezIBmq+NDvg=";
   };
 
-  # The CLI currently lives on a temporary upstream feature branch. Keep the
-  # tracked source on main and vendor the branch delta as a static patch.
+  # Baseline: tonyantony300/dashbeam@30f40bf2ec0f7bdf72adcd3d7eb4110a71ea1809
+  # (main, 2026-12-14). Source: PR #397 on feat/agent-cli-mcp at
+  # c767f0ead367a5bf9fb7c52be43de88d19cad27f. The CLI is not in the latest
+  # release and this patch does not apply to v0.7.3; remove the patch once a
+  # release contains the CLI.
   agentCliPatch = ./agent-cli.patch;
 
   commonMeta = {
