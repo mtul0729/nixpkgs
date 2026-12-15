@@ -48,8 +48,8 @@ let
         # Keep this pin curated instead of following the upstream fork.
         owner = "mtul0729";
         repo = "helix";
-        rev = "7eaabf8381b4f467f28cf5a2c3300d551f7c27da";
-        hash = "sha256-v0qLBjWg1l6eTQ8sGKIwXWV32LCbMJw170vI/PMsDJk=";
+        rev = "7035ac5ff29752e024db85bc14a4067b499b2063";
+        hash = "sha256-b5eLjCEUFuLe5eGTAVpHajDDaCWILn2ArO7FRjCA+vI=";
       };
 
       cargoDeps = rustPlatform.fetchCargoVendor {
