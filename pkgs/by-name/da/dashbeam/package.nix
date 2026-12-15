@@ -21,6 +21,7 @@
   dbus,
   gdk-pixbuf,
   at-spi2-atk,
+  nix-update-script,
   symlinkJoin,
 }:
 
@@ -171,7 +172,7 @@ let
 in
 symlinkJoin {
   pname = "dashbeam";
-  inherit version;
+  inherit version src;
   paths = [
     dashbeam-cli
     dashbeam-gui
@@ -179,6 +180,15 @@ symlinkJoin {
   passthru = {
     cli = dashbeam-cli;
     gui = dashbeam-gui;
+    updateScript = nix-update-script {
+      extraArgs = [
+        "--version=branch=main"
+        "--subpackage"
+        "cli"
+        "--subpackage"
+        "gui"
+      ];
+    };
   };
   meta = commonMeta // {
     mainProgram = "dashbeam";
