@@ -28,7 +28,8 @@ workflow 修改的 `master` 会被 GitHub 拒绝；这不是仓库权限问题�
 
 ## 新增或修改软件包
 
-从 `upstream/nixos-unstable` 建 topic 分支，第三个工作副本用 worktree。先 fetch，再创建：
+承载 `master` 的主 checkout 不切到包分支，也不在这里改包。所有 `pkg/*`、`fix/*`、`pr/*`
+工作都在独立 worktree 中做。从 `upstream/nixos-unstable` 建 topic 分支，先 fetch，再创建：
 
 ```bash
 timeout 120 git fetch upstream nixos-unstable
