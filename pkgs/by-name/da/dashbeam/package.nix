@@ -26,16 +26,16 @@
 }:
 
 let
-  version = "0.7.3-unstable-2026-12-14";
+  version = "0.7.3-unstable-2026-12-17";
 
   src = fetchFromGitHub {
     owner = "tonyantony300";
     repo = "dashbeam";
-    rev = "30f40bf2ec0f7bdf72adcd3d7eb4110a71ea1809";
-    hash = "sha256-N4F+aDjWoQoUYxgbnJ7mjQbT0p8PTp0hezIBmq+NDvg=";
+    rev = "82cbe6d62c9544da90a8878f95cfed13d8bee067";
+    hash = "sha256-Y84BCPEedl40JFs+v6NLmynEtY/SXsHJVcxk7HoBZfY=";
   };
 
-  # Baseline: tonyantony300/dashbeam@30f40bf2ec0f7bdf72adcd3d7eb4110a71ea1809
+  # Baseline: tonyantony300/dashbeam@82cbe6d62c9544da90a8878f95cfed13d8bee067
   # (main, 2026-12-14). Source: PR #397 on feat/agent-cli-mcp at
   # c767f0ead367a5bf9fb7c52be43de88d19cad27f. The CLI is not in the latest
   # release and this patch does not apply to v0.7.3; remove the patch once a
