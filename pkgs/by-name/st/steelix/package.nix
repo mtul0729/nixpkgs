@@ -41,15 +41,15 @@ let
   steelix-unwrapped = helix-unwrapped.overrideAttrs (
     finalAttrs: _: {
       pname = "steelix-unwrapped";
-      version = "0-unstable-2026-12-15";
+      version = "0-unstable-2026-12-17";
 
       src = fetchFromGitHub {
         # Carries the Chinese input-context and word-boundary changes.
         # Keep this pin curated instead of following the upstream fork.
         owner = "mtul0729";
         repo = "helix";
-        rev = "39a8ad4aee01bcac240042be29047ef863eb7e27";
-        hash = "sha256-LRzR4fEDqYOAW50lgX0wYYVtzj9mUjL0I3MM66YccNs=";
+        rev = "e21fea378ca0c3ad64c5591b16d27fe5fd4107ed";
+        hash = "sha256-ViLjal8xmXqSHxBfss/LRHEQO5Bv0C42+OXHBYvXwy4=";
       };
 
       cargoDeps = rustPlatform.fetchCargoVendor {
