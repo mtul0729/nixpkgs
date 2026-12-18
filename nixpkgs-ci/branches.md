@@ -39,6 +39,10 @@ lease 形式替换旧分支尖端。
 
 ## 让 `pkg/` 分支跟随上游 PR
 
+这里的 `pr/*` 是准备提交给上游的 fork 改动，不是包的 `src`。如果包本身直接跟踪一个活跃的
+上游 PR，按 [`usage.md`](usage.md) 的 *源、PR 分支与补丁* 选择源；`pkg/*` 仍从
+`nixos-unstable` 长出，不因此改变 base。
+
 同一个包既由 fork 发布，又有一个长期开着的上游 PR 时，把 `pkg/<name>` 的内容分成两层：
 
 - **upstream-bound commits**：准备交给上游的改动，放在历史前面；
