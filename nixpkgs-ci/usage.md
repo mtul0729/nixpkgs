@@ -42,7 +42,7 @@ git worktree add ../pkg-<name> -b pkg/<name> upstream/nixos-unstable
 
 1. 声明 `passthru.updateScript = nix-update-script { ... };`，否则机器人不知道怎样更新它。
    `extraArgs` 只在 release feed 需要时加：标签列表被非版本 tag 污染时用 `--version-regex`，
-   跟 commit 时用 `--version=branch=<branch>`；哪些分支可以跟踪见下面的 *分支与补丁*。
+   跟 commit 时用 `--version=branch=<branch>`；哪些分支可以跟踪见下面的 *源、PR 分支与补丁*。
    自定义脚本的入口和哈希规则见 [`ci.md`](ci.md) 的 *自定义 update script*。
 2. **普通版本升级不要手工改。** 推分支，让 `update.yml` 在当前 `nixos-unstable` 上运行
    `nix-update`，验证它实际造出的 candidate，再推送。旧基线上算出的哈希在上游变动后可能已经
@@ -69,30 +69,41 @@ git worktree add ../pkg-<name> -b pkg/<name> upstream/nixos-unstable
    gh workflow run update.yml -R mtul0729/nixpkgs -f only=<branch>
    ```
 
-   在 leg 里确认构建成功且分支已经前进；只看到 workflow 启动不算完成。验证一次不带
-   `branches.toml` 的改动时用 `build-branch`，不要为了试一下就登记一个长期分支。日志判读和
-   重试步骤见 [`ci.md`](ci.md) 的 *运行和排查*。
+   这是让 `nix-update` 找新版本并产生 candidate。手工改包或换源、内容已经算好时，普通
+   `update` 会因为 `nix-update` 没有可改的版本而直接跳过，不构建分支；这种情况加
+   `-f verify_only=true` 验证当前内容。在 leg 里确认构建成功；由更新器推进时还要确认分支
+   已经前进，只看到 workflow 启动不算完成。验证一次不带 `branches.toml` 的改动时用
+   `build-branch`，不要为了试一下就登记一个长期分支。日志判读和重试步骤见
+   [`ci.md`](ci.md) 的 *运行和排查*。
 
 包不符合现有接入形状时，按 [`ci.md`](ci.md) 的 *接入包* 顺序处理。
 
-### 分支与补丁
+### 源、PR 分支与补丁
 
-`--version=branch=<branch>` 只用于上游长期维护的发布线或主线。一个分支在上游 remote 上、
-名字看起来稳定，或只是某个 PR 的目标分支，都不因此成为包的基线：`feat/`、`fix/`、topic
-和 PR 分支是临时改动，不写进源或更新器。
+`--version=branch=<branch>` 可以跟上游长期维护的发布线或主线，也可以临时跟一个仍开放且
+持续更新的上游 PR 分支。分支名本身不构成理由；判断标准是这份源由谁维护，以及包是否在复制
+上游正在持续做的工作。
 
-需要尚未发布的改进时，按这个顺序选打包形状：
+需要尚未发布的改进时，按维护责任选打包形状：
 
 1. 最新 release 已包含改动：源跟 release。
-2. patch 能落在最新 release 上：源跟 release，改动做成包内 patch。
-3. patch 只能落在长期主线提交上：源跟主线提交，版本按主线提交标记，`updateScript` 继续跟
-   主线，不跟带来改动的临时分支。
-4. 改动无法整理成可维护的 patch：不要假装它属于上游稳定源；停下来说明缺什么，由人决定是否
-   等待发布或改变方案。
+2. 改动较小且稳定，能作为包内 patch 落在 release 或长期主线上：源跟 release/主线，patch
+   写清基线、来源（commit/PR）和删除条件。
+3. 改动由一个活跃的上游 PR 维护，做成 patch 会复制上游持续修改的代码：源 pin 到该 PR 的
+   commit，`updateScript` 临时跟 `--version=branch=<PR 分支>`。包旁写明 PR、分支、基线和
+   退出条件：PR 合并或进入 release 后切回主线/release；PR 关闭且不合并时停下，由人决定
+   等待、放弃该功能或改成可维护的 patch。
+4. 改动没有活跃上游 PR，也无法整理成可维护的 patch：不要假装它属于稳定源；停下来说明缺
+   什么，由人决定是否等待发布或改变方案。
 
-`updateScript` 永远跟踪包的长期基线，patch 是包自己的维护内容。patch 只带构建和运行所必需的
-改动，并写明基线、来源（commit/PR）和可以删除的条件。基线更新导致 patch 失配时应让 CI 失败
-并修 patch，不能把更新器改去跟临时分支。
+`src.rev` 永远固定到具体 commit，临时分支只出现在 `updateScript`。更新器跟 PR 分支时，
+force-push 会产生新的 candidate，旧 pin 和缓存仍按 commit/derivation 保持；分支消失时更新
+失败，`pkg/*` 留在最后一个已构建 commit，由人把更新器切到新的长期基线。PR 的 base 只是合并
+目标，不自动成为包必须跟随的源；PR 合并后也不要继续跟踪临时分支。
+
+patch 只带构建和运行所必需的改动，并写明基线、来源和删除条件。基线更新导致 patch 失配时应
+让 CI 失败并修 patch；如果 patch 变成对上游持续开发的复制，就回到上面的第 3 条，直接跟踪
+那个活跃 PR，而不是继续扩大 patch。
 
 ### 修复构建失败的包
 
