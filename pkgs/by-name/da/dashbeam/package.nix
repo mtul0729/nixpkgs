@@ -31,8 +31,8 @@ let
   src = fetchFromGitHub {
     owner = "tonyantony300";
     repo = "dashbeam";
-    rev = "0029dc0094aed144032838801def899cf0ae2afb";
-    hash = "sha256-ATTp5wn7nXBlx/9Jz5PTZZo74WMPjE0UrmxCVNMUiMY=";
+    rev = "df915f46d65a668fdbde8f0a286ebff3675d72ea";
+    hash = "sha256-X47dY8VRoAJIVjvXDKXY6g38meNLDhL0VMCYv3XG+tM=";
   };
 
   # Temporary source: PR #397 on feat/agent-cli-mcp, based on main at
