@@ -26,21 +26,21 @@
 }:
 
 let
-  version = "0.7.3-unstable-2026-12-17";
+  version = "0.7.3-unstable-2026-12-18";
 
   src = fetchFromGitHub {
     owner = "tonyantony300";
     repo = "dashbeam";
-    rev = "455364de67cb5773a86d68d5c0c18cef64a275e2";
-    hash = "sha256-fcUwEGiBlXvyyl6tM7dPnlr1yYLPQ1p0/dF0bHJtyuE=";
+    rev = "0029dc0094aed144032838801def899cf0ae2afb";
+    hash = "sha256-ATTp5wn7nXBlx/9Jz5PTZZo74WMPjE0UrmxCVNMUiMY=";
   };
 
-  # Baseline: tonyantony300/dashbeam@455364de67cb5773a86d68d5c0c18cef64a275e2
-  # (main, 2026-12-14). Source: PR #397 on feat/agent-cli-mcp at
-  # c767f0ead367a5bf9fb7c52be43de88d19cad27f. The CLI is not in the latest
-  # release and this patch does not apply to v0.7.3; remove the patch once a
-  # release contains the CLI.
-  agentCliPatch = ./agent-cli.patch;
+  # Temporary source: PR #397 on feat/agent-cli-mcp, based on main at
+  # 455364de67cb5773a86d68d5c0c18cef64a275e2. Pin src.rev to a commit and let
+  # the updater follow the branch only while the PR remains open and active.
+  # When the PR is merged or a release contains the CLI, switch to main or the
+  # release. If it is closed without merging, stop updates and decide whether to
+  # wait, drop the feature, or carry a maintainable patch.
 
   commonMeta = {
     description = "P2P file transfer with NAT hole punching, built on iroh";
@@ -61,7 +61,6 @@ let
   dashbeam-gui = rustPlatform.buildRustPackage (finalAttrs: {
     pname = "dashbeam-gui";
     inherit version src;
-    patches = [ agentCliPatch ];
 
     __structuredAttrs = true;
 
@@ -162,7 +161,6 @@ let
   dashbeam-cli = rustPlatform.buildRustPackage {
     pname = "dashbeam-cli";
     inherit version src;
-    cargoPatches = [ agentCliPatch ];
 
     cargoRoot = "engine";
     buildAndTestSubdir = "engine";
@@ -170,7 +168,7 @@ let
       "--package"
       "dashbeam-cli"
     ];
-    cargoHash = "sha256-58pA3XQhv8Ykh+8gvHR+r5GmeibVP6kmBh5DFfCCZCI=";
+    cargoHash = "sha256-YZHEaRWpT9oGMcagiwLbunkATGmJkAAkgQDDc7b8tDs=";
 
     doCheck = false;
 
@@ -191,7 +189,7 @@ symlinkJoin {
     gui = dashbeam-gui;
     updateScript = nix-update-script {
       extraArgs = [
-        "--version=branch=main"
+        "--version=branch=feat/agent-cli-mcp"
         "--version-regex=v?([0-9].*)"
         "--subpackage"
         "cli"
