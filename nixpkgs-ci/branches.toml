@@ -81,4 +81,9 @@ name = "pkg/zellij"
 update = false
 
 [[branch]]
+name = "pkg/zellij-room"
+# zellijPlugins.room 定义在 zellij 插件目录里，by-name 路径发现不了这个属性。
+attrs = ["zellijPlugins.room"]
+
+[[branch]]
 name = "pkg/zeroclaw"
