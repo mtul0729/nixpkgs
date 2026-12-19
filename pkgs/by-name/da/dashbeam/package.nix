@@ -26,13 +26,13 @@
 }:
 
 let
-  version = "0.7.3-unstable-2026-12-18";
+  version = "0.7.4";
 
   src = fetchFromGitHub {
     owner = "tonyantony300";
     repo = "dashbeam";
-    rev = "df915f46d65a668fdbde8f0a286ebff3675d72ea";
-    hash = "sha256-X47dY8VRoAJIVjvXDKXY6g38meNLDhL0VMCYv3XG+tM=";
+    rev = "v0.7.4";
+    hash = "sha256-Mpui0swLZvEuGxRfluDdEJ4dqxOZNd2YfJWNcJMq1Zo=";
   };
 
   commonMeta = {
@@ -63,7 +63,7 @@ let
     # artifacts land in src-tauri/target and that glob matches nothing.
     cargoRoot = "src-tauri";
     buildAndTestSubdir = finalAttrs.cargoRoot;
-    cargoHash = "sha256-5DpqEmx3xZ4cxwcnWwOtItr3zYJgkRFVu/T54zlKF6w=";
+    cargoHash = "sha256-5xSconr5TISsldfKXHXALBNpxce8Zdym+80Q21S4Hd8=";
 
     pnpmDeps = fetchPnpmDeps {
       inherit (finalAttrs) pname version src;
@@ -161,7 +161,7 @@ let
       "--package"
       "dashbeam-cli"
     ];
-    cargoHash = "sha256-YZHEaRWpT9oGMcagiwLbunkATGmJkAAkgQDDc7b8tDs=";
+    cargoHash = "sha256-Xs2BJM9iPBRXDlFIlG6L+THtyetPrRDxCaxV9H4sZ4k=";
 
     doCheck = false;
 
