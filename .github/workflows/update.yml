@@ -717,16 +717,28 @@ jobs:
             let
               pkgs = import ./. { };
               names = builtins.fromJSON ''$names'';
+              attr = n:
+                let
+                  step = state: key:
+                    if state.found && builtins.isAttrs state.value
+                       && builtins.hasAttr key state.value
+                    then { found = true; value = state.value.\${key}; }
+                    else { found = false; value = null; };
+                in builtins.foldl' step
+                     { found = true; value = pkgs; }
+                     (pkgs.lib.splitString "." n);
+              exists = n: (attr n).found;
+              value = n: (attr n).value;
               updatable = builtins.filter
                 (n: (builtins.tryEval
-                       (builtins.hasAttr n pkgs && (pkgs.\${n} ? updateScript))
+                       (exists n && (value n ? updateScript))
                     ).value or false)
                 names;
               field = n: f:
-                let r = builtins.tryEval (f pkgs.\${n});
+                let r = builtins.tryEval (f (value n));
                 in if r.success then r.value else null;
             in {
-              missing = builtins.filter (n: !(builtins.hasAttr n pkgs)) names;
+              missing = builtins.filter (n: !(exists n)) names;
               inherit updatable;
               versions = builtins.listToAttrs
                 (map (n: { name = n; value = field n (p: p.version); }) updatable);
@@ -766,8 +778,19 @@ jobs:
                 let
                   pkgs = import ./. { };
                   names = builtins.fromJSON ''$names'';
+                  attr = n:
+                    let
+                      step = state: key:
+                        if state.found && builtins.isAttrs state.value
+                           && builtins.hasAttr key state.value
+                        then { found = true; value = state.value.\${key}; }
+                        else { found = false; value = null; };
+                    in builtins.foldl' step
+                         { found = true; value = pkgs; }
+                         (pkgs.lib.splitString "." n);
+                  value = n: (attr n).value;
                   field = n: f:
-                    let r = builtins.tryEval (f pkgs.\${n});
+                    let r = builtins.tryEval (f (value n));
                     in if r.success then r.value else null;
                 in builtins.listToAttrs (map (n: {
                   name = n;
