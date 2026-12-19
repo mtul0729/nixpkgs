@@ -58,3 +58,19 @@ does not copy the upstream flake verbatim:
 The remaining flag differences do not change this package: Nixpkgs' CMake hook
 sets `BUILD_TESTING=OFF` when `doCheck` is unset, and CMake's relative udev
 install path resolves to `$out/lib/udev/rules.d`.
+
+## D-Bus service definition
+
+Upstream 3.0.1 does not have a single declaration for the
+`org.vinput.Daemon` service name. It is repeated in
+`src/common/dbus/dbus_interface.h`, the systemd and D-Bus activation
+templates, and derived filenames. Adding the same value to this package's
+`passthru` for a Home Manager service module would therefore add another copy,
+not create a source of truth.
+
+The fetched source and build output are not available during Nix evaluation
+without IFD, and parsing source text or generated files to recover the name
+would make an implementation detail a package interface. Whether Vinput
+should declare the name once and generate the runtime constant, activation
+file, and unit definition from it is deferred. Do not add a package-provided
+service module for this package until then.
