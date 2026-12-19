@@ -20,7 +20,7 @@
 
 buildGoModule (finalAttrs: {
   pname = "magpie" + lib.optionalString (!withGui) "-cli";
-  version = "0.1.6699";
+  version = "0.1.6715";
 
   __structuredAttrs = true;
 
@@ -28,7 +28,7 @@ buildGoModule (finalAttrs: {
     owner = "yetone";
     repo = "magpie";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-JK3PaJSW/15FdY8VSIRYlhGaEdiTY3kYtmCuCQ+DyE8=";
+    hash = "sha256-AGTxq2q9lm18I4oXQqCaqs8ugFZmdGR5RQI8wQrYuYM=";
   };
 
   vendorHash = "sha256-abIR7/UhljflfPlRyKOJRUlT2VRpG/ytAW1ADlv4GSU=";
