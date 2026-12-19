@@ -15,7 +15,7 @@ import tomllib
 from datetime import datetime, timezone
 
 INTERVALS = ("1h", "2h", "3h", "4h", "6h", "8h", "12h", "daily", "weekly")
-ATTR = re.compile(r"^[A-Za-z0-9_+-]+$")
+ATTR = re.compile(r"^[A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)*$")
 
 
 class ConfigError(Exception):
