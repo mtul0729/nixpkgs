@@ -1,13 +1,3 @@
-magpie-cli> go: downloading github.com/blang/semver v3.5.1+incompatible
-magpie-cli> go: downloading github.com/cenkalti/backoff/v5 v5.0.3
-magpie-cli> go: downloading github.com/opencontainers/go-digest v1.0.0
-magpie-cli> go: downloading github.com/go-openapi/swag/typeutils v0.25.4
-magpie-cli> go: downloading github.com/dustin/go-humanize v1.1.0
-magpie-cli> go: downloading github.com/ncruces/go-strftime v1.1.0
-magpie-cli> go: downloading modernc.org/mathutil v1.7.1
-magpie-cli> go: downloading modernc.org/memory v1.12.1
-magpie-cli> go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20251103181224-f26f9409b101
-magpie-cli> go: downloading github.com/go-openapi/swag/cmdutils v0.25.4
 magpie-cli> go: downloading github.com/go-openapi/swag/jsonname v0.25.4
 magpie-cli> go: downloading github.com/go-openapi/swag/loading v0.25.4
 magpie-cli> go: downloading github.com/go-openapi/swag/mangling v0.25.4
@@ -28,3 +18,13 @@ magpie-cli> go: downloading go.opentelemetry.io/otel/metric v1.38.0
 magpie-cli> go: downloading github.com/go-logr/stdr v1.2.2
 magpie-cli> go: downloading go.opentelemetry.io/auto/sdk v1.2.1
 magpie-cli> Running phase: installPhase
+building '/nix/store/qja361wsp9azmpq0vgy96kk8na1hn8gh-magpie-cli-0.1.6715.drv'...
+magpie-cli> Using versionCheckHook
+magpie-cli> Running phase: unpackPhase
+magpie-cli> unpacking source archive /nix/store/kwp98q7asq6n4hs1jrici64virwls5bp-source
+magpie-cli> source root is source
+magpie-cli> Running phase: patchPhase
+magpie-cli> Running phase: updateAutotoolsGnuConfigScriptsPhase
+magpie-cli> Running phase: configurePhase
+magpie-cli> Running phase: buildPhase
+magpie-cli> Building subPackage ./.

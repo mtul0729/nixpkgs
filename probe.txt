@@ -8,3 +8,4 @@
 [resmon] +93s 00:33:31 mem=1953/15983MB swap=0/19455MB load=1.45 0.80 0.39 top=392MB:nix-build,135MB:Runner.Worker,95MB:Runner.Listener root=60G free, 59% used build=
 [resmon] +105s 00:33:43 mem=2210/15983MB swap=0/19455MB load=2.01 0.93 0.44 top=420MB:nix-build,272MB:nix-daemon,135MB:Runner.Worker root=59G free, 60% used build=magpie-cli> go: downloading go.opentelemetry.io/otel v1.38.0
 [resmon] +116s 00:33:54 mem=2155/15983MB swap=0/19455MB load=3.63 1.32 0.57 top=420MB:nix-build,135MB:Runner.Worker,97MB:Runner.Listener root=59G free, 60% used build=magpie-cli> Running phase: installPhase
+[resmon] +128s 00:34:06 mem=2374/15983MB swap=0/19455MB load=6.08 1.96 0.80 top=420MB:nix-build,136MB:cachix,135MB:Runner.Worker root=59G free, 60% used build=magpie-cli> Building subPackage ./.
