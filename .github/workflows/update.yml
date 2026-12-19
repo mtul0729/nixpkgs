@@ -726,7 +726,7 @@ jobs:
                     else { found = false; value = null; };
                 in builtins.foldl' step
                      { found = true; value = pkgs; }
-                     (pkgs.lib.splitString "." n);
+                     (pkgs.lib.splitString \".\" n);
               exists = n: (attr n).found;
               value = n: (attr n).value;
               updatable = builtins.filter
@@ -787,7 +787,7 @@ jobs:
                         else { found = false; value = null; };
                     in builtins.foldl' step
                          { found = true; value = pkgs; }
-                         (pkgs.lib.splitString "." n);
+                         (pkgs.lib.splitString \".\" n);
                   value = n: (attr n).value;
                   field = n: f:
                     let r = builtins.tryEval (f (value n));
