@@ -35,13 +35,6 @@ let
     hash = "sha256-X47dY8VRoAJIVjvXDKXY6g38meNLDhL0VMCYv3XG+tM=";
   };
 
-  # Temporary source: PR #397 on feat/agent-cli-mcp, based on main at
-  # 455364de67cb5773a86d68d5c0c18cef64a275e2. Pin src.rev to a commit and let
-  # the updater follow the branch only while the PR remains open and active.
-  # When the PR is merged or a release contains the CLI, switch to main or the
-  # release. If it is closed without merging, stop updates and decide whether to
-  # wait, drop the feature, or carry a maintainable patch.
-
   commonMeta = {
     description = "P2P file transfer with NAT hole punching, built on iroh";
     longDescription = ''
@@ -189,7 +182,6 @@ symlinkJoin {
     gui = dashbeam-gui;
     updateScript = nix-update-script {
       extraArgs = [
-        "--version=branch=feat/agent-cli-mcp"
         "--version-regex=v?([0-9].*)"
         "--subpackage"
         "cli"
