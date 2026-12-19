@@ -2,6 +2,7 @@
   lib,
   buildGoModule,
   fetchFromGitHub,
+  fetchpatch,
   nix-update-script,
 }:
 
@@ -20,6 +21,17 @@ buildGoModule (finalAttrs: {
   };
 
   vendorHash = null;
+
+  # Upstream PR: https://github.com/beilunyang/openhongguo/pull/30
+  # Base: v0.4.1 (cac5dbc0e1150c0f93e309d8de68bb483f50f499).
+  # Remove once a release contains commit 730b6c37b0e15712dd20968438e85aa768f703d0.
+  patches = [
+    (fetchpatch {
+      name = "fix-anonymous-empty-response.patch";
+      url = "https://github.com/beilunyang/openhongguo/commit/730b6c37b0e15712dd20968438e85aa768f703d0.patch";
+      hash = "sha256-aI0ltV17g93oHS3LxS5KwE/wxwD5U2Fs9vlQfLw1hUE=";
+    })
+  ];
 
   subPackages = [ "cmd/ohg" ];
 
