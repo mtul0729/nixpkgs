@@ -1,3 +1,4 @@
 [resmon] +12s 00:32:21 mem=1079/15983MB swap=0/19455MB load=1.31 0.51 0.24 top=142MB:Runner.Worker,94MB:Runner.Listener,81MB:provjobd3626334 root=65G free, 56% used build=
 [resmon] +23s 00:32:32 mem=1123/15983MB swap=0/19455MB load=1.34 0.55 0.25 top=368MB:git,142MB:Runner.Worker,94MB:Runner.Listener root=64G free, 56% used build=
 [resmon] +35s 00:32:44 mem=1312/15983MB swap=0/19455MB load=1.53 0.61 0.28 top=142MB:Runner.Worker,94MB:Runner.Listener,81MB:provjobd3626334 root=64G free, 57% used build=
+[resmon] +46s 00:32:55 mem=1814/15983MB swap=0/19455MB load=2.20 0.80 0.34 top=399MB:nix-daemon,382MB:nix-shell,142MB:Runner.Worker root=63G free, 58% used build=
