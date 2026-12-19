@@ -1,0 +1,1 @@
+[resmon] +11s 11:15:15 mem=1691/15701MB swap=0/19455MB load=1.64 0.50 0.17 top=335MB:nix-shell,306MB:nix-daemon,199MB:Runner.Worker root=67G free, 54% used build=
