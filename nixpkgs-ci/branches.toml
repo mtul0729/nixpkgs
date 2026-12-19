@@ -5,6 +5,7 @@
 
 [[branch]]
 name = "pkg/dashbeam"
+attrs = ["dashbeam-cli"]
 
 # magpie-cli 是 magpie 在 all-packages.nix 里的 `withGui = false` override，
 # 两者读同一行 version，所以是一个更新单元。
