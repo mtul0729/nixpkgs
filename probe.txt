@@ -27,3 +27,4 @@
 [resmon] +315s 00:37:13 mem=2638/15983MB swap=0/19455MB load=8.34 6.21 2.78 top=734MB:compile,420MB:nix-build,136MB:cachix root=56G free, 62% used build=magpie-cli> Building subPackage ./.
 [resmon] +327s 00:37:25 mem=2242/15983MB swap=0/19455MB load=7.92 6.19 2.81 top=420MB:nix-build,136MB:cachix,132MB:compile root=56G free, 62% used build=magpie-cli> Building subPackage ./.
 [resmon] +339s 00:37:37 mem=2259/15983MB swap=0/19455MB load=7.78 6.25 2.88 top=628MB:link,420MB:nix-build,136MB:cachix root=57G free, 61% used build=magpie> no Makefile or custom installCheckPhase, doing nothing
+[resmon] +350s 00:37:48 mem=1507/15983MB swap=0/19455MB load=6.98 6.12 2.88 top=113MB:Runner.Worker,82MB:Runner.Listener,82MB:provjobd3707537 root=60G free, 59% used build=Pushing /nix/store/f5ksai0ap5gikdvh74vwrz47hialhqkr-magpie-cli-0.1.6715 (120.24 MiB)
