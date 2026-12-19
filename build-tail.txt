@@ -1,11 +1,3 @@
-magpie-cli> go: downloading github.com/go-viper/mapstructure/v2 v2.4.0
-magpie-cli> go: downloading github.com/oklog/ulid v1.3.1
-magpie-cli> go: downloading go.mongodb.org/mongo-driver v1.17.6
-magpie-cli> go: downloading github.com/grpc-ecosystem/grpc-gateway/v2 v2.27.3
-magpie-cli> go: downloading google.golang.org/grpc v1.76.0
-magpie-cli> go: downloading github.com/transparency-dev/formats v0.0.0-20251017110053-404c0d5b696c
-magpie-cli> go: downloading github.com/go-openapi/validate v0.25.1
-magpie-cli> go: downloading github.com/in-toto/in-toto-golang v0.9.0
 magpie-cli> go: downloading github.com/blang/semver v3.5.1+incompatible
 magpie-cli> go: downloading github.com/cenkalti/backoff/v5 v5.0.3
 magpie-cli> go: downloading github.com/opencontainers/go-digest v1.0.0
@@ -28,3 +20,11 @@ magpie-cli> go: downloading github.com/go-openapi/loads v0.23.2
 magpie-cli> go: downloading github.com/go-openapi/spec v0.22.1
 magpie-cli> go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
 magpie-cli> go: downloading go.opentelemetry.io/otel v1.38.0
+magpie-cli> go: downloading go.opentelemetry.io/otel/trace v1.38.0
+magpie-cli> go: downloading go.yaml.in/yaml/v3 v3.0.5
+magpie-cli> go: downloading github.com/go-openapi/jsonreference v0.21.3
+magpie-cli> go: downloading github.com/go-logr/logr v1.4.3
+magpie-cli> go: downloading go.opentelemetry.io/otel/metric v1.38.0
+magpie-cli> go: downloading github.com/go-logr/stdr v1.2.2
+magpie-cli> go: downloading go.opentelemetry.io/auto/sdk v1.2.1
+magpie-cli> Running phase: installPhase
