@@ -92,7 +92,8 @@ interval = "6h"
 
 - 数组顺序有意义：`integrate` 按这个顺序叠加，后面的分支可以依赖前面的。
 - `attrs` 是补充，不是替代：`pkgs/by-name/` 里的包按目录名自动识别，只有
-  `all-packages.nix` 里的同源属性需要点名。
+  `all-packages.nix` 或插件集里的同源属性需要点名；嵌套属性写成
+  `zellijPlugins.room`。
 - `update = false` 关掉 `nix-update`，但仍会 rebase、求值、参与 `integration`。
 - 更新单元、间隔和属性不能重复的规则见 [`ci.md`](ci.md) 的 *更新频率*。
 
