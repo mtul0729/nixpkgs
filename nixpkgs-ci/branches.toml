@@ -88,3 +88,6 @@ attrs = ["zellijPlugins.room"]
 
 [[branch]]
 name = "pkg/zeroclaw"
+
+[[branch]]
+name = "pkg/openhongguo"
