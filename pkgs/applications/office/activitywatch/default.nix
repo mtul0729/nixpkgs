@@ -32,12 +32,12 @@ let
     fetchSubmodules = true;
   };
 
-  serverVersion = "0.14.4";
+  serverVersion = "0.14.5";
   serverSources = fetchFromGitHub {
     owner = "ActivityWatch";
     repo = "activitywatch";
     rev = "v${serverVersion}";
-    sha256 = "sha256-QnuT25lYW6aIO3OrtJKcx9dj/XrtZvHHKAyVp/tBPUo=";
+    sha256 = "sha256-GvIFKWsdvEzngjlEjKxhG9prsJkOIucJmhkKhAEQEks=";
     fetchSubmodules = true;
   };
 in
@@ -212,7 +212,7 @@ rec {
     buildFeatures = [ "cli" ];
     checkFeatures = [ "cli" ];
 
-    cargoHash = "sha256-w0Lw/sVoD5l0yOgWSEZEiG9XOHj/+ICifRpt+ICe3s0=";
+    cargoHash = "sha256-vkaojcpd7trtEJGc+WJGLz7V+iiH8QEaU8ZnlS/Ck5w=";
 
     # See aw-server-rust: cargo-auditable panics on the workspace's
     # `cli = [ "dep:clap" ]` features.
@@ -238,7 +238,7 @@ rec {
 
     src = "${serverSources}/aw-server-rust";
 
-    cargoHash = "sha256-w0Lw/sVoD5l0yOgWSEZEiG9XOHj/+ICifRpt+ICe3s0=";
+    cargoHash = "sha256-vkaojcpd7trtEJGc+WJGLz7V+iiH8QEaU8ZnlS/Ck5w=";
 
     # cargo-auditable 0.7.6 panics on this workspace's `cli = [ "dep:clap" ]`
     # features ("does not have feature clap" during cargo metadata).
@@ -290,7 +290,7 @@ rec {
     src = "${serverSources}/aw-server-rust/aw-webui";
 
     nodejs = nodejs_22;
-    npmDepsHash = "sha256-W91mkvKSim1I2vBv8FZrWh5dKpnWhyDfTmorapX5QVM=";
+    npmDepsHash = "sha256-3U2qEX1HzvMWzNGQM/LUcl1RWfzTZdsiXf7zO4pt22A=";
 
     makeCacheWritable = true;
     npmFlags = [ "--legacy-peer-deps" ];
