@@ -163,6 +163,7 @@ stdenv.mkDerivation (finalAttrs: {
       (replaceVars ./set-pandoc-path.patch {
         pandoc_path = lib.getExe pandoc;
       })
+      ./unlock-local-features-kernel.patch
     ];
 
     # Set flags and tags as per upstream's Dockerfile
@@ -219,6 +220,8 @@ stdenv.mkDerivation (finalAttrs: {
   };
 
   sourceRoot = "${finalAttrs.src.name}/app";
+
+  patches = [ ./hide-account-entry.patch ];
 
   env.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
@@ -338,6 +341,7 @@ stdenv.mkDerivation (finalAttrs: {
         inherit (finalAttrs) version src pnpmDeps;
 
         sourceRoot = "${finalAttrs.src.name}/app";
+        patches = [ ./hide-account-entry.patch ];
         env.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
         nativeBuildInputs = [

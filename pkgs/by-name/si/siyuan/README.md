@@ -32,6 +32,22 @@ upstreamed.
 
 ## Fork-only
 
+- **Account-free local features.** `unlock-local-features-kernel.patch` and
+  `hide-account-entry.patch` adapt the SiYuan patches from
+  [`appdev/siyuan-unlock@4b8421e`](https://github.com/appdev/siyuan-unlock/tree/4b8421e7148575d34bea80f32027be0a1a788c18/patches/siyuan)
+  to the exact `v3.9.0` source tree. The kernel creates and persists a local
+  identity at startup, replacing any existing account, keeps the paid/subscriber
+  gates enabled when cloud authentication fails, and stops the periodic cloud
+  account refresh. The desktop and server UI patches hide the account group and
+  the top-bar entry that opens it.
+
+  This enables features gated locally by SiYuan's paid/subscriber checks,
+  including third-party S3/WebDAV sync. It does not provide official SiYuan
+  cloud sync: that service depends on a real cloud account and server-side
+  authorization, while this identity intentionally replaces the account state.
+  Recheck both patches against upstream whenever `channels.json` advances the
+  version.
+
 - **Preview channel.** `channel ? "stable"`, `channels.json`,
   `ocr-assets-preview.json` and `pkgs/by-name/si/siyuan-preview`. nixpkgs
   packages track the stable release; a second channel doubles the pins and the
