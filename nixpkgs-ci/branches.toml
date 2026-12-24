@@ -91,3 +91,6 @@ name = "pkg/zeroclaw"
 
 [[branch]]
 name = "pkg/openhongguo"
+
+[[branch]]
+name = "pkg/bailian-cli"
