@@ -80,7 +80,7 @@ git diff --name-only --diff-filter=AM "$base" pkg/<name> \
 ```
 
 包的 `README.md` 要说明哪些内容交给上游、哪些只留在 fork；只剩 fork-only 改动后删除已经无用
-的划分。`pkgs/by-name/si/siyuan/README.md` 和 `pkgs/by-name/ma/magpie/README.md` 是例子。
+的划分。`pkgs/by-name/ma/magpie/README.md` 是例子。
 
 上游合并后，已进入上游的 commit 会在 rebase 时被跳过：
 

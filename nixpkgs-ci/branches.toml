@@ -54,12 +54,6 @@ attrs = ["fcitx5-vinput", "fcitx5-vinput-lite"]
 
 [[branch]]
 name = "pkg/siyuan"
-attrs = ["siyuan-preview"]
-
-# siyuan-server 继承 siyuan 写的 stable 通道 pin，两者一起变；
-# siyuan-preview 走 preview 通道，版本独立。
-[[branch.unit]]
-attrs = ["siyuan", "siyuan-server"]
 
 [[branch]]
 name = "pkg/disktree"
