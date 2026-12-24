@@ -46,8 +46,7 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 1. **分支尖端是构建过的。** 一个在 `pkg/*` 分支上可达的 commit，它的整个单元都在验证时所用的
    基线上构建过。不存在只有 `integrate` 编译过的 commit。
 2. **单元由求值决定。** 共享同一个定义的属性按求值器报告的改动来分组 —— `drvPath` 或
-   `version` —— 绝不按目录或 `updateScript` 路径。`siyuan` 和 `siyuan-preview` 两者都共享，
-   却轮换不同的 channel，按路径会合并必须分开的包。
+   `version` —— 绝不按目录或 `updateScript` 路径。
 3. **缓存以 derivation 为键。** 版本号不是键。版本、哈希、依赖或基线 commit 任何一个变了都会
    产生新条目。这就是基线选 `nixos-unstable` 而不是 `master` 的原因，也是为什么 `integrate`
    之后重建是缓存未命中，而不是错误。它也是为什么 fork 私有的依赖构建选项会造出没有别人缓存
@@ -82,12 +81,12 @@ CI 不读别的。TOML 由 [`branches.py`](branches.py) 读取，`ci-check`、`u
 
 ```toml
 [[branch]]
-name = "pkg/siyuan"         # 分支名
-attrs = ["siyuan-preview"]  # 补 by-name 路径 diff 看不见的属性
+name = "pkg/magpie"        # 分支名
+attrs = ["magpie-cli"]     # 补 by-name 路径 diff 看不见的属性
 
 [[branch.unit]]
-attrs = ["siyuan", "siyuan-server"]
-interval = "6h"
+attrs = ["magpie", "magpie-cli"]
+interval = "3h"
 ```
 
 - 数组顺序有意义：`integrate` 按这个顺序叠加，后面的分支可以依赖前面的。

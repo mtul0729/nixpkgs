@@ -6,9 +6,9 @@
 # 所以分支上不会出现没验证过的提交，也不需要长期维护的候选分支或回滚。
 #
 # 一个分支上的属性不一定是独立的包定义：magpie-cli 是 magpie 的
-# `withGui = false` override，siyuan-server 读 siyuan 的 stable pin。一次
-# nix-update 改到的所有属性是一个单元：只跑一次升级、整组构建、一个提交，
-# 分支 tip 上不会留下只有一部分构建过的派生。
+# `withGui = false` override。一次 nix-update 改到的所有属性是一个单元：
+# 只跑一次升级、整组构建、一个提交，分支 tip 上不会留下只有一部分构建过的
+# 派生。
 #
 # 候选只在包里确实有新内容时才会推送：单纯有新 upstream 基线不会移动 pkg/
 # 分支。pkg/ 分支的基线是更新时的构建输入，不是需要每小时同步的发布状态。
@@ -492,7 +492,7 @@ jobs:
             # 剩日志里的 annotation（每个调用点自己在前面打过了）。
             # 一个 <branch>: <pkg> 只留一个 issue：换版本再失败就在旧 issue 上评论，
             # 否则每发一个新 alpha 就是一个新 issue。key 末尾的空格让它不会把
-            # siyuan 和 siyuan-preview 配成同一个。
+            # foo 和 foo-preview 配成同一个。
             num=$(gh issue list -R "$FORK" --label update-failed --state open --limit 1000 \
               --json number,title \
               --jq '[.[] | select((.title == env.TITLE) or (.title | startswith(env.KEY))) | .number][0] // empty' || true)
@@ -766,12 +766,9 @@ jobs:
           #
           # 单元的判据是求值结果，不是目录或 updateScript 路径：nix-update
           # 跑完后，任何 drvPath 或 version 变了的属性都是被它改到的。
-          # pkg/magpie 的 magpie-cli 与 magpie 一起变；pkg/siyuan 的
-          # siyuan/siyuan-server 共用 stable 通道的 pin 一起变，而
-          # siyuan-preview 走 preview 通道、版本独立，因此不会被并进来 ——
-          # 只看 updateScript 路径会把 siyuan 和 siyuan-preview 错并成一组。
-          # branches.toml 的 [[branch.unit]] 就是把这个求值出来的组写成调度
-          # 单位；没写进任何单元的属性各自是一个 1h 单元。
+          # pkg/magpie 的 magpie-cli 与 magpie 一起变。branches.toml 的
+          # [[branch.unit]] 就是把这个求值出来的组写成调度单位；没写进任何
+          # 单元的属性各自是一个 1h 单元。
           drv_snapshot() {
             nix-instantiate --eval --json --strict \
               --option allow-import-from-derivation false --expr "

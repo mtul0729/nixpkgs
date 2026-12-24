@@ -33,10 +33,9 @@
    真正的失败。`update = false` 的分支跳过这一步；
 3. 重新求值分支携带的每个属性，把 `drvPath` 变了的那些，加上被更新的那个，当成一个单元。
    两个名字可以读同一个定义：`magpie-cli` 是 `magpie.override { withGui = false; }`，
-   `siyuan-server` 继承 `siyuan` 的 update script 写下的稳定 channel pin。一次更新一个这样的
-   名字会让尖端变成没构建过的 —— 前一条 leg 构建的版本被下一次 `nix-update` 改写，只有
-   `integrate` 编译了结果。分组不能来自包目录或 `updateScript` 路径：`siyuan` 和
-   `siyuan-preview` 两者都共享，却轮换不同的 channel，所以决定的是 derivation；
+   一次更新一个这样的名字会让尖端变成没构建过的 —— 前一条 leg 构建的版本被下一次
+   `nix-update` 改写，只有 `integrate` 编译了结果。分组不能来自包目录或 `updateScript`
+   路径，决定的是 derivation；
 4. 对单元里的每个属性跑
    `nix-instantiate --option allow-import-from-derivation false -A <pkg>.drvPath`，
    和 `pkgs/README.md` 要求的是同一个 IFD 检查；
@@ -66,12 +65,12 @@ CI 生成的 commit 消息会在每次 rebase 时被 amend，而 rebase 那一�
 
 ```toml
 [[branch]]
-name = "pkg/siyuan"
-attrs = ["siyuan-preview"]
+name = "pkg/magpie"
+attrs = ["magpie-cli"]
 
 [[branch.unit]]
-attrs = ["siyuan", "siyuan-server"]
-interval = "6h"
+attrs = ["magpie", "magpie-cli"]
+interval = "3h"
 ```
 
 `interval` 默认 `1h`，所以不写间隔的单元就是每小时跑。其他可接受的值是 `2h`、`3h`、`4h`、
@@ -80,12 +79,11 @@ interval = "6h"
 的运行按那个小时算。单独一个属性要有自己的节奏，就是一个单成员的 `[[branch.unit]]`；顶层
 `attrs` 只是每小时默认值的简写。
 
-调度边界是单元，不是属性。`siyuan` 和 `siyuan-server` 读同一个稳定 channel pin，
-`magpie`/`magpie-cli` 读同一个 `version`；这两对在 `branches.toml` 里各是一个
-`[[branch.unit]]`。`siyuan-preview` 轮换不同的 channel，所以它留在 `attrs` 里作为单独的每小时
-单元。`[[branch.unit]]` 必须列出这次更新会重写的每个属性，包括 by-name 发现本来也能找到的那些：
-不属于任何单元的属性自成一个每小时单元，而给一对中的一半限流会让每小时的那一半把另一半一起
-拖着走。`branches.py validate` 会拒绝出现两次的属性，因为一个定义有两个间隔没有意义。
+调度边界是单元，不是属性。`magpie`/`magpie-cli` 读同一个 `version`，在 `branches.toml`
+里是一个 `[[branch.unit]]`。`[[branch.unit]]` 必须列出这次更新会重写的每个属性，包括
+by-name 发现本来也能找到的那些：不属于任何单元的属性自成一个每小时单元，而给一对中的一半
+限流会让每小时的那一半把另一半一起拖着走。`branches.py validate` 会拒绝出现两次的属性，
+因为一个定义有两个间隔没有意义。
 
 闸门只作用于 `nix-update`。rebase 到当前的 `nixos-unstable`、求值以及自动的基线冲突消解仍然
 每小时发生，因为 `integrate` 要合并这些分支，而一个不再跟随基线的分支会在那里被跳过。跳过或

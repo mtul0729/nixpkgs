@@ -19,7 +19,7 @@ Looking for nixpkgs itself? You want [NixOS/nixpkgs](https://github.com/NixOS/ni
 | `helix-master` | Post-modern modal text editor, tracking upstream `master`; `helix` itself stays on nixpkgs' release |
 | `activitywatch` | Automatic time tracker: `aw-server-rust`, `aw-webui` and the watchers |
 | `fcitx5-vinput` | Voice input addon for Fcitx5, local or cloud ASR |
-| `siyuan` | Privacy-first personal knowledge management system |
+| `siyuan-server` | Privacy-first personal knowledge management server |
 | `disktree` | Disk usage treemap for finding and removing files |
 
 ## Use it
@@ -58,7 +58,7 @@ nixpkgs.overlays = [
       helix
       activitywatch
       fcitx5-vinput
-      siyuan
+      siyuan-server
       disktree;
   })
 ];
