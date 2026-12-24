@@ -88,3 +88,6 @@ name = "pkg/openhongguo"
 
 [[branch]]
 name = "pkg/bailian-cli"
+
+[[branch]]
+name = "pkg/ntn"
