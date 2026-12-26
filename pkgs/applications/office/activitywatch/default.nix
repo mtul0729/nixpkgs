@@ -32,12 +32,12 @@ let
     fetchSubmodules = true;
   };
 
-  serverVersion = "0.14.5";
+  serverVersion = "0.14.6";
   serverSources = fetchFromGitHub {
     owner = "ActivityWatch";
     repo = "activitywatch";
     rev = "v${serverVersion}";
-    sha256 = "sha256-GvIFKWsdvEzngjlEjKxhG9prsJkOIucJmhkKhAEQEks=";
+    sha256 = "sha256-5Bu06+Ufn7ML/DLn4wyJ1EFha5n6dP8idj3UYcm4Pxw=";
     fetchSubmodules = true;
   };
 in
