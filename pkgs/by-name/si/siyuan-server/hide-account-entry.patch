@@ -1,0 +1,42 @@
+diff --git a/src/config/tabs/syncTab.ts b/src/config/tabs/syncTab.ts
+index e6d182e3c..a18df16c8 100644
+--- a/src/config/tabs/syncTab.ts
++++ b/src/config/tabs/syncTab.ts
+@@ -1,7 +1,6 @@
+ import {openInputDialog} from "../../dialog/inputDialog";
+ import {confirmDialog} from "../../dialog/confirmDialog";
+ import type {SettingTabBuilder} from "../setting/builder";
+-import {registerAccountGroup} from "./accountUi";
+ import {Constants} from "../../constants";
+ import {fetchPost, fetchSyncPost} from "../../util/fetch";
+ import {showMessage} from "../../dialog/message";
+@@ -360,7 +359,6 @@ const mountRepoKey = (root: HTMLElement) => {
+ };
+ 
+ export const registerSyncTab = (tab: SettingTabBuilder) => {
+-    registerAccountGroup(tab);
+     registerSyncGroup(tab);
+     registerRepoGroup(tab);
+ };
+diff --git a/src/layout/topBar.ts b/src/layout/topBar.ts
+index f00e0abd3..20cd7eab4 100644
+--- a/src/layout/topBar.ts
++++ b/src/layout/topBar.ts
+@@ -12,7 +12,6 @@ import {initTopBarMenu} from "../menus/topBar";
+ import {MenuItem} from "../menus/Menu";
+ import {hideTooltip} from "../dialog/tooltip";
+ import {setMode} from "../util/assets";
+-import {openSetting} from "../config";
+ import {openSearch} from "../search/spread";
+ import type {App} from "../index";
+ /// #if !BROWSER
+@@ -266,9 +265,6 @@ ${isInMobileApp() ? `<div id="barExit" data-topbar-entry="barExit" class="ft__er
+             event.stopPropagation();
+                 break;
+             } else if (targetId === "toolbarVIP" || targetId === "toolbarTitle") {
+-                if (!window.siyuan.config.readonly) {
+-                    openSetting(app, "sync");
+-                }
+                 event.stopPropagation();
+                 break;
+             } else if (targetId === "barSearch") {

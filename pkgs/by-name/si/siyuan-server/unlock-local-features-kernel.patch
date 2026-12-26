@@ -1,0 +1,226 @@
+diff --git a/api/setting.go b/api/setting.go
+index 26bde5539..433f8c62a 100644
+--- a/api/setting.go
++++ b/api/setting.go
+@@ -469,18 +469,9 @@ var getPublish = contractHandler(apicontract.GetPublish, func(c *gin.Context, re
+ })
+ 
+ var getCloudUser = contractHandler(apicontract.GetCloudUser, func(c *gin.Context, request apicontract.SettingCloudUserRequest) apicontract.Response[*apicontract.SettingUser] {
+-	user, err := model.GetCloudUser(request.Token, request.Cached)
+-	data := settingUserPayload(user)
+-	if err == nil {
+-		return apicontract.Success(data)
+-	}
+-	if model.IsInvalidUserRefresh(err) {
+-		return apicontract.GetCloudUser.FailureWithData(255, model.Conf.Language(19), nil)
+-	}
+-	if model.IsCloudAssetSourceChange(err) {
+-		return apicontract.GetCloudUser.FailureWithData(1, err.Error(), data)
+-	}
+-	return apicontract.GetCloudUser.FailureWithData(1, model.Conf.Language(18), data)
++	user := model.EnsureLocalUnlockedUser()
++	model.Conf.Save()
++	return apicontract.Success(settingUserPayload(user))
+ }, func(c *gin.Context) *apicontract.Response[*apicontract.SettingUser] {
+ 	if model.IsAdminRoleContext(c) {
+ 		return nil
+diff --git a/api/unlock_cloud_account_test.go b/api/unlock_cloud_account_test.go
+new file mode 100644
+index 000000000..94b71c64c
+--- /dev/null
++++ b/api/unlock_cloud_account_test.go
+@@ -0,0 +1,69 @@
++package api
++
++import (
++	"encoding/hex"
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/gin-gonic/gin"
++	"github.com/siyuan-note/siyuan/kernel/conf"
++	"github.com/siyuan-note/siyuan/kernel/model"
++	"github.com/siyuan-note/siyuan/kernel/util"
++)
++
++func TestUnlockGetCloudUserPersistsIdentity(t *testing.T) {
++	oldConf, oldDir, oldReadOnly := model.Conf, util.ConfDir, util.ReadOnly
++	t.Cleanup(func() { model.Conf, util.ConfDir, util.ReadOnly = oldConf, oldDir, oldReadOnly })
++	model.Conf, util.ConfDir, util.ReadOnly = model.NewAppConf(), t.TempDir(), false
++
++	for _, role := range []model.Role{model.RoleReader, model.RoleEditor, model.RoleAdministrator} {
++		recorder := httptest.NewRecorder()
++		context, _ := gin.CreateTestContext(recorder)
++		context.Set(model.RoleContextKey, role)
++		context.Request = httptest.NewRequest(http.MethodPost, "/api/setting/getCloudUser", strings.NewReader(`{}`))
++		getCloudUser(context)
++		requireAPIContract(t, http.MethodPost, "/api/setting/getCloudUser", recorder)
++		var response struct {
++			Code int        `json:"code"`
++			Data *conf.User `json:"data"`
++		}
++		if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil || response.Code != 0 {
++			t.Fatalf("getCloudUser failed: %s, %v", recorder.Body.String(), err)
++		}
++		if role != model.RoleAdministrator {
++			if response.Data != nil || model.Conf.GetUser() != nil || model.Conf.UserData != "" {
++				t.Fatal("non-admin request must not create or expose the local identity")
++			}
++			continue
++		}
++		if response.Data == nil || response.Data.UserId != "0" || response.Data.UserSiYuanOneTimePayStatus != 1 ||
++			!model.IsPaidUser() || !model.IsSubscriber() {
++			t.Fatal("admin boot request did not restore account-free sync")
++		}
++	}
++
++	data, err := os.ReadFile(filepath.Join(util.ConfDir, "conf.json"))
++	if err != nil {
++		t.Fatalf("local identity was not saved: %v", err)
++	}
++	var saved struct {
++		UserData string `json:"userData"`
++	}
++	if err = json.Unmarshal(data, &saved); err != nil || saved.UserData == "" {
++		t.Fatalf("saved configuration has no local identity: %v", err)
++	}
++	data, err = hex.DecodeString(string(util.AESDecrypt(saved.UserData)))
++	if err != nil {
++		t.Fatal(err)
++	}
++	var restored conf.User
++	if err = json.Unmarshal(data, &restored); err != nil || restored.UserId != "0" ||
++		restored.UserToken != "token" || restored.UserSiYuanOneTimePayStatus != 1 {
++		t.Fatalf("persisted local identity cannot survive restart: %v", err)
++	}
++}
+diff --git a/model/cloud_account_auth.go b/model/cloud_account_auth.go
+index ea02649ae..15ca22d48 100644
+--- a/model/cloud_account_auth.go
++++ b/model/cloud_account_auth.go
+@@ -26,6 +26,9 @@ func cloudAccountAuthFailureHandler(token string) func() {
+ 	if requestedUser == nil {
+ 		return func() {}
+ 	}
++	if requestedUser.UserId == "0" && requestedUser.UserToken == "token" {
++		return func() {}
++	}
+ 	return func() {
+ 		cloudAccountMu.Lock()
+ 		defer cloudAccountMu.Unlock()
+diff --git a/model/cloud_service.go b/model/cloud_service.go
+index fe8ff0360..7a6fd7bd8 100644
+--- a/model/cloud_service.go
++++ b/model/cloud_service.go
+@@ -267,7 +267,6 @@ var (
+ 
+ func RefreshCheckJob2H() {
+ 	go refreshSubscriptionExpirationRemind()
+-	go refreshUser()
+ 	go refreshAnnouncement()
+ }
+ 
+@@ -382,6 +381,28 @@ func refreshAnnouncement() {
+ 	}
+ }
+ 
++func EnsureLocalUnlockedUser() *conf.User {
++	if user := Conf.GetUser(); user != nil && user.UserId == "0" && user.UserToken == "token" {
++		return user
++	}
++	user := &conf.User{
++		UserId:                     "0",
++		UserName:                   "_",
++		UserAvatarURL:              "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
++		UserTitles:                 []*conf.UserTitle{},
++		UserCreateTime:             "29991231 00:00:00",
++		UserSiYuanProExpireTime:    -1,
++		UserToken:                  "token",
++		UserTokenExpireTime:        "32503593600",
++		UserSiYuanSubscriptionType: 1,
++		UserSiYuanOneTimePayStatus: 1,
++	}
++	data, _ := gulu.JSON.MarshalJSON(user)
++	Conf.UserData = util.AESEncrypt(string(data))
++	Conf.SetUser(user)
++	return user
++}
++
+ // GetCloudUser 在启动时读取内存账户；需要刷新时保留资源来源切换保护。
+ func GetCloudUser(token string, cached bool) (*conf.User, error) {
+ 	if cached {
+diff --git a/model/conf.go b/model/conf.go
+index 03f3ab8e6..bafbce6f3 100644
+--- a/model/conf.go
++++ b/model/conf.go
+@@ -504,6 +504,7 @@ func InitConf() {
+ 	if "" != Conf.UserData {
+ 		Conf.SetUser(loadUserFromConf())
+ 	}
++	EnsureLocalUnlockedUser()
+ 
+ 	if util.ContainerDocker == util.Container {
+ 		Conf.Sync.Load().Perception = false
+diff --git a/model/unlock_cloud_account_test.go b/model/unlock_cloud_account_test.go
+new file mode 100644
+index 000000000..eff31bcc4
+--- /dev/null
++++ b/model/unlock_cloud_account_test.go
+@@ -0,0 +1,52 @@
++package model
++
++import (
++	"net/http"
++	"testing"
++
++	"github.com/siyuan-note/siyuan/kernel/conf"
++)
++
++func TestUnlockAccountSurvivesCloudAuthenticationFailure(t *testing.T) {
++	for _, provider := range []int{conf.ProviderS3, conf.ProviderWebDAV} {
++		setupCloudAccountAuthTest(t)
++		UpdateSyncConf(func(sync *conf.Sync) { sync.Provider = provider })
++		user := &conf.User{UserId: "0", UserToken: "token", UserSiYuanOneTimePayStatus: 1}
++		Conf.SetUser(user)
++		called := false
++		mockCloudAuthResponse(t, func(request *http.Request) (*http.Response, error) {
++			called = true
++			return cloudAuthResponse(request, http.StatusUnauthorized, ""), nil
++		})
++		if _, err := GetCloudShorthands(1); err == nil || !called {
++			t.Fatal("cloud request must still report authentication failure")
++		}
++		if Conf.GetUser() != user || !IsPaidUser() || !checkSync(false, false, true) || Conf.UserData != "persisted-user" {
++			t.Fatalf("cloud authentication failure removed local unlock state for sync provider %d", provider)
++		}
++	}
++}
++
++func TestEnsureLocalUnlockedUserReplacesCloudAccount(t *testing.T) {
++	oldConf := Conf
++	t.Cleanup(func() { Conf = oldConf })
++	Conf = NewAppConf()
++	existing := &conf.User{
++		UserId:                       "123",
++		UserToken:                    "cloud-token",
++		UserSiYuanProExpireTime:      -1,
++		UserSiYuanSubscriptionStatus: 0,
++		UserSiYuanOneTimePayStatus:   1,
++	}
++	Conf.SetUser(existing)
++	Conf.UserData = "persisted-cloud-account"
++
++	user := EnsureLocalUnlockedUser()
++	if user == existing || user.UserId != "0" || user.UserToken != "token" {
++		t.Fatal("existing cloud account was not replaced with the local unlocked identity")
++	}
++	if Conf.GetUser() != user || !IsSubscriber() || !IsPaidUser() ||
++		Conf.UserData == "" || Conf.UserData == "persisted-cloud-account" {
++		t.Fatal("replaced cloud account did not unlock local paid and subscriber features")
++	}
++}
