@@ -77,3 +77,6 @@ name = "pkg/bailian-cli"
 
 [[branch]]
 name = "pkg/ntn"
+
+[[branch]]
+name = "pkg/camoufox"
