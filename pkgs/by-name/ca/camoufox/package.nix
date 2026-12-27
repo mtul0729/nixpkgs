@@ -109,6 +109,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   passthru.updateScript = writeShellScript "update-camoufox" ''
     set -o errexit
+    set -o pipefail
     export PATH="${
       lib.makeBinPath [
         curl
@@ -117,9 +118,15 @@ stdenv.mkDerivation (finalAttrs: {
       ]
     }"
 
+    curlArgs=(--fail --silent --show-error)
+    token="''${GITHUB_TOKEN:-''${GH_TOKEN:-}}"
+    if [ -n "$token" ]; then
+      curlArgs+=(-H "Authorization: Bearer $token")
+    fi
+
     newVersion=$(
-      curl --fail --silent 'https://api.github.com/repos/Mag1cFall/camoufox/releases?per_page=100' |
-        jq --raw-output '
+      curl "''${curlArgs[@]}" 'https://api.github.com/repos/Mag1cFall/camoufox/releases?per_page=100' |
+        jq --raw-output --exit-status '
           [ .[]
             | select(any(.assets[]; .name | test("^camoufox-.*-lin\\.x86_64\\.tar\\.zst$")))
           ][0].tag_name
