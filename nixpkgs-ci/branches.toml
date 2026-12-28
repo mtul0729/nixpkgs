@@ -80,3 +80,8 @@ name = "pkg/ntn"
 
 [[branch]]
 name = "pkg/camoufox"
+
+# nixpkgs already packages iwe, but its release updates lag far behind upstream.
+# Carry the current release here so the integration can update it hourly.
+[[branch]]
+name = "pkg/iwe"
