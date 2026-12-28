@@ -21,7 +21,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "disktree";
-  version = "1.5.0";
+  version = "1.6.0";
 
   strictDeps = true;
   __structuredAttrs = true;
@@ -30,10 +30,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "tobi";
     repo = "disktree";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-9nwtw2Nho8PbSnClO/FHfRk1KrZq9NWU31pOVBefzxE=";
+    hash = "sha256-9osklBZOayBxaYuL/P5H8VMi9e63385Hihn8QoIl3Kg=";
   };
 
-  cargoHash = "sha256-DtF6JpdkwyqvsnC8WDapMjzRYKlKixr89SFhchnNKe0=";
+  cargoHash = "sha256-USfXoQcZsUXRULoyNIk3UAsjeDTmLUdr5u3HU8Ng8Y0=";
 
   nativeBuildInputs = [
     pkg-config
