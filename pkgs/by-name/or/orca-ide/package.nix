@@ -23,13 +23,13 @@
   gcc-unwrapped,
   glib,
   gtk3,
-  libX11,
+  libx11,
   libxcb,
-  libXcomposite,
-  libXdamage,
-  libXext,
-  libXfixes,
-  libXrandr,
+  libxcomposite,
+  libxdamage,
+  libxext,
+  libxfixes,
+  libxrandr,
   libxkbcommon,
   libgbm,
   nspr,
@@ -42,7 +42,7 @@
   libnotify,
   libpulseaudio,
   libayatana-appindicator,
-  libXcursor,
+  libxcursor,
   pipewire,
   wayland,
 
@@ -140,13 +140,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     gsettings-desktop-schemas
     gtk3
     libgbm
-    libX11
+    libx11
     libxcb
-    libXcomposite
-    libXdamage
-    libXext
-    libXfixes
-    libXrandr
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxrandr
     libxkbcommon
     nspr
     nss
@@ -167,7 +167,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     libnotify
     libpulseaudio
     libsecret
-    libXcursor
+    libxcursor
     pipewire
     wayland
   ];
