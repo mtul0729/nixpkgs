@@ -1,0 +1,272 @@
+{
+  lib,
+  bintools,
+  stdenvNoCC,
+  autoPatchelfHook,
+  makeWrapper,
+  wrapGAppsHook3,
+  copyDesktopItems,
+  makeDesktopItem,
+  gobject-introspection,
+  python3,
+  fetchurl,
+  versionCheckHook,
+
+  alsa-lib,
+  at-spi2-atk,
+  at-spi2-core,
+  atk,
+  cairo,
+  cups,
+  dbus,
+  expat,
+  gcc-unwrapped,
+  glib,
+  gtk3,
+  libX11,
+  libxcb,
+  libXcomposite,
+  libXdamage,
+  libXext,
+  libXfixes,
+  libXrandr,
+  libxkbcommon,
+  libgbm,
+  nspr,
+  nss,
+  pango,
+  systemdLibs,
+
+  libglvnd,
+  libsecret,
+  libnotify,
+  libpulseaudio,
+  libayatana-appindicator,
+  libXcursor,
+  pipewire,
+  wayland,
+
+  git,
+  coreutils,
+  openssh,
+  which,
+  wl-clipboard,
+  xclip,
+  xdotool,
+  xdg-utils,
+  xvfb,
+  xvfb-run,
+
+  adwaita-icon-theme,
+  gsettings-desktop-schemas,
+}:
+
+let
+  hashes = builtins.fromJSON (builtins.readFile ./hashes.json);
+  version = hashes.version;
+  debName =
+    {
+      x86_64-linux = "orca-ide_${version}_amd64.deb";
+      aarch64-linux = "orca-ide_${version}_arm64.deb";
+    }
+    .${stdenvNoCC.hostPlatform.system}
+      or (throw "orca-ide: unsupported system ${stdenvNoCC.hostPlatform.system}");
+  src = fetchurl {
+    url = "https://github.com/stablyai/orca/releases/download/v${version}/${debName}";
+    hash = hashes.hashes.${stdenvNoCC.hostPlatform.system};
+  };
+
+  computerUsePython = python3.withPackages (ps: [ ps.pygobject3 ]);
+  runtimeTools = [
+    coreutils
+    git
+    openssh
+    python3
+    which
+    wl-clipboard
+    xclip
+    xdg-utils
+    xdotool
+    xvfb
+    xvfb-run
+
+    # Antigravity account switching
+    glib.bin
+    libsecret
+  ];
+  desktopItem = makeDesktopItem {
+    name = "orca-ide";
+    desktopName = "Orca";
+    genericName = "Agentic Development Environment";
+    comment = "Next-gen IDE for parallel agentic development";
+    exec = "orca-ide %U";
+    icon = "orca-ide";
+    categories = [ "Development" ];
+    # Orca reports WM_CLASS=orca-ide since stablyai/orca#64034 (1.4.307);
+    # StartupWMClass must match it or Wayland docks cannot group the window.
+    startupWMClass = "orca-ide";
+    mimeTypes = [
+      "text/markdown"
+      "text/csv"
+      "text/tab-separated-values"
+      "x-scheme-handler/orca"
+    ];
+  };
+in
+stdenvNoCC.mkDerivation (finalAttrs: {
+  pname = "orca-ide";
+  inherit version src;
+
+  nativeBuildInputs = [
+    autoPatchelfHook
+    copyDesktopItems
+    makeWrapper
+    gobject-introspection
+    wrapGAppsHook3
+  ];
+
+  buildInputs = [
+    adwaita-icon-theme
+    alsa-lib
+    at-spi2-atk
+    at-spi2-core
+    atk
+    cairo
+    cups
+    dbus
+    expat
+    gcc-unwrapped.lib
+    glib
+    gsettings-desktop-schemas
+    gtk3
+    libgbm
+    libX11
+    libxcb
+    libXcomposite
+    libXdamage
+    libXext
+    libXfixes
+    libXrandr
+    libxkbcommon
+    nspr
+    nss
+    pango
+    systemdLibs
+  ];
+
+  # dlopen()ed at runtime, so not discoverable from DT_NEEDED; list them
+  # here to put them on the RUNPATH. libglvnd is the exception and goes on the
+  # wrapper's LD_LIBRARY_PATH instead: ANGLE's bundled libEGL.so dlopen()s the
+  # native libEGL.so.1, and RUNPATH on that object alone does not survive
+  # fixup, so without it Chromium falls back to SwiftShader and the WebGL
+  # terminal renderer runs on the CPU.
+  runtimeDependencies = [
+    # The Wayland clipboard helper dlopens GTK for its Xwayland fallback.
+    gtk3
+    libayatana-appindicator
+    libnotify
+    libpulseaudio
+    libsecret
+    libXcursor
+    pipewire
+    wayland
+  ];
+
+  desktopItems = [ desktopItem ];
+
+  unpackPhase = ''
+    runHook preUnpack
+    ${lib.getExe' bintools "ar"} x $src
+    tar xf data.tar.*
+    runHook postUnpack
+  '';
+
+  installPhase = ''
+    runHook preInstall
+
+    # Keep the upstream opt/Orca layout so the bundled libs (libffmpeg.so),
+    # resources/, and app.asar.unpacked all resolve relative to the binary.
+    mkdir -p $out/lib $out/bin $out/share $out/libexec
+    cp -a opt/Orca $out/lib/Orca
+    cp -a usr/share/icons $out/share/icons
+
+    # chrome-sandbox needs setuid root, which a store path can never have.
+    # Electron falls back to user namespaces, as it does for every other
+    # prebuilt Electron app.
+    rm -f $out/lib/Orca/chrome-sandbox
+
+    rm -rf $out/lib/Orca/resources/node_modules/@koromix/koffi-linux-*/musl_*
+
+    chmod +x $out/lib/Orca/orca-ide $out/lib/Orca/resources/bin/orca-ide
+
+    cat > "$out/libexec/orca-computer-use.py" <<EOF
+    import os
+    import sys
+    os.execv("$out/libexec/orca-computer-use-python", ["$out/libexec/orca-computer-use-python", *sys.argv[1:]])
+    EOF
+
+    runHook postInstall
+  '';
+
+  dontWrapGApps = true;
+  # orcad-template/targets holds per-platform daemon builds that Orca uploads to
+  # remote hosts and verifies by sha256, so they must stay unpatched and unstripped.
+  dontStrip = true;
+  dontAutoPatchelf = true;
+  autoPatchelfIgnoreMissingDeps = [
+    "libc.musl-x86_64.so.1"
+    "libc.musl-aarch64.so.1"
+  ];
+  postFixup = ''
+    autoPatchelf \
+      $(find "$out/lib/Orca" -mindepth 1 -maxdepth 1 ! -name resources) \
+      $(find "$out/lib/Orca/resources" -mindepth 1 -maxdepth 1 ! -name orcad-template)
+
+    makeWrapper "${lib.getExe computerUsePython}" "$out/libexec/orca-computer-use-python" \
+      "''${gappsWrapperArgs[@]}" \
+      --add-flags "$out/lib/Orca/resources/computer-use-linux/runtime.py"
+
+    # The provider override also reaches local daemon copies, without changing
+    # their remote-deployment hashes or the Python used by coding agents.
+    launcherArgs=(
+      "''${gappsWrapperArgs[@]}"
+      --prefix XDG_DATA_DIRS : "$XDG_ICON_DIRS"
+      --set-default ORCA_COMPUTER_DESKTOP_SCRIPT_PROVIDER_PATH "$out/libexec/orca-computer-use.py"
+      --suffix PATH : "${lib.makeBinPath runtimeTools}"
+      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ libglvnd ]}"
+    )
+    makeWrapper "$out/lib/Orca/orca-ide" "$out/bin/orca-ide" "''${launcherArgs[@]}"
+    wrapProgram "$out/lib/Orca/resources/bin/orca-ide" "''${launcherArgs[@]}"
+    ln -s "$out/lib/Orca/resources/bin/orca-ide" "$out/bin/orca"
+  '';
+
+  doInstallCheck = true;
+  nativeInstallCheckInputs = [ versionCheckHook ];
+  versionCheckProgram = "${placeholder "out"}/bin/orca";
+  postInstallCheck = ''
+    makeWrapper "${lib.getExe computerUsePython}" "$TMPDIR/check-computer-use-python" \
+      "''${gappsWrapperArgs[@]}"
+    "$TMPDIR/check-computer-use-python" -c '
+    import gi
+    gi.require_version("Atspi", "2.0")
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import Atspi, Gdk, GdkPixbuf
+    '
+  '';
+
+  passthru.updateScript = ./update.sh;
+
+  meta = with lib; {
+    description = "ADE for working with a fleet of parallel coding agents";
+    homepage = "https://onorca.dev";
+    changelog = "https://github.com/stablyai/orca/releases/tag/v${version}";
+    license = licenses.mit;
+    sourceProvenance = with sourceTypes; [ binaryNativeCode ];
+    mainProgram = "orca-ide";
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+  };
+})
