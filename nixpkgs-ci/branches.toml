@@ -85,3 +85,12 @@ name = "pkg/camoufox"
 # Carry the current release here so the integration can update it hourly.
 [[branch]]
 name = "pkg/iwe"
+
+# Orca IDE (orca.dev) releases frequent .deb updates; check the release feed
+# on a 3h cadence so update.yml does not run a large prefetch every hour.
+[[branch]]
+name = "pkg/orca-ide"
+
+[[branch.unit]]
+attrs = ["orca-ide"]
+interval = "3h"
