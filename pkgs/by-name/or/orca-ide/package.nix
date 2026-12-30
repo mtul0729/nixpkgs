@@ -190,6 +190,33 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     cp -a opt/Orca $out/lib/Orca
     cp -a usr/share/icons $out/share/icons
 
+    # Plasma's panel/desktop are above normal windows in KWin's stacking order;
+    # export their shell-surface flags so screenshot occlusion checks ignore them.
+    patch -p1 -d $out/lib/Orca/resources/computer-use-linux <<EOF
+--- a/runtime.py
++++ b/runtime.py
+@@ -949,6 +949,8 @@
+                 shown: !window.minimized && !window.hidden && !window.deleted && !window.shade
+                     && onCurrentDesktop(window) && onCurrentActivity(window),
+                 ownedPopup: window.popupWindow === true || window.transient === true,
++                shellSurface: window.desktopWindow === true || window.dock === true || window.panel === true
++                    || window.onScreenDisplay === true || window.notification === true || window.specialWindow === true,
+                 client: window.clientGeometry === undefined ? null : rect(window.clientGeometry),
+                 buffer: rect(window.bufferGeometry),
+                 frame: rect(window.frameGeometry),
+@@ -1230,6 +1232,10 @@
+             continue
+         # The app's own menus and dialogs are part of what it shows.
+         if other.get("pid") == pid and other.get("ownedPopup") is True:
++            continue
++        # Why: Plasma's desktop, panel, OSD and notifications sit above normal
++        # windows in KWin's stacking order without being a separate window over it.
++        if other.get("shellSurface") is True and not (str(other.get("captionNormal") or other.get("caption") or "").strip()):
+             continue
+         above = other.get("stackingOrder")
+         frame = finite_rect(other.get("frame"))
+EOF
+
     # chrome-sandbox needs setuid root, which a store path can never have.
     # Electron falls back to user namespaces, as it does for every other
     # prebuilt Electron app.
@@ -252,6 +279,33 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     gi.require_version("Gdk", "3.0")
     gi.require_version("GdkPixbuf", "2.0")
     from gi.repository import Atspi, Gdk, GdkPixbuf
+    '
+    "$TMPDIR/check-computer-use-python" -c '
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("runtime", "${placeholder "out"}/lib/Orca/resources/computer-use-linux/runtime.py")
+    runtime = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runtime)
+    bounds = runtime.Rect(0, 0, 2048, 1106.4)
+    workspace = [0, 0, 2048, 1952]
+    def window(pid, caption, order, frame, shell_surface=False, shown=True):
+        return {
+            "pid": pid, "caption": caption, "captionNormal": caption,
+            "stackingOrder": order, "shown": shown, "ownedPopup": False,
+            "shellSurface": shell_surface, "frame": frame,
+            "client": frame, "buffer": frame, "screen": [0, 0, 2048, 1152],
+        }
+    target = window(1831753, "Orca", 4, [0, 0, 2048, 1106.4])
+    report = {
+        "workspace": workspace, "showingDesktop": False,
+        "windows": [
+            window(2594, "", 5, [0, 1090, 2048, 62], shell_surface=True),
+            window(2594, "", 0, [0, 0, 2048, 1152], shell_surface=True),
+            target,
+        ],
+    }
+    assert runtime.kwin_window_rect(report, 1831753, "Orca", bounds)[1] is None
+    report["windows"].append(window(2298213, "~/sysadmin", 6, [0, 0, 2048, 1106.4]))
+    assert runtime.kwin_window_rect(report, 1831753, "Orca", bounds)[1] == "another window covers part of it"
     '
   '';
 
