@@ -182,57 +182,57 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   '';
 
   installPhase = ''
-    runHook preInstall
+        runHook preInstall
 
-    # Keep the upstream opt/Orca layout so the bundled libs (libffmpeg.so),
-    # resources/, and app.asar.unpacked all resolve relative to the binary.
-    mkdir -p $out/lib $out/bin $out/share $out/libexec
-    cp -a opt/Orca $out/lib/Orca
-    cp -a usr/share/icons $out/share/icons
+        # Keep the upstream opt/Orca layout so the bundled libs (libffmpeg.so),
+        # resources/, and app.asar.unpacked all resolve relative to the binary.
+        mkdir -p $out/lib $out/bin $out/share $out/libexec
+        cp -a opt/Orca $out/lib/Orca
+        cp -a usr/share/icons $out/share/icons
 
-    # Plasma's panel/desktop are above normal windows in KWin's stacking order;
-    # export their shell-surface flags so screenshot occlusion checks ignore them.
-    patch -p1 -d $out/lib/Orca/resources/computer-use-linux <<EOF
---- a/runtime.py
-+++ b/runtime.py
-@@ -949,6 +949,8 @@
-                 shown: !window.minimized && !window.hidden && !window.deleted && !window.shade
-                     && onCurrentDesktop(window) && onCurrentActivity(window),
-                 ownedPopup: window.popupWindow === true || window.transient === true,
-+                shellSurface: window.desktopWindow === true || window.dock === true || window.panel === true
-+                    || window.onScreenDisplay === true || window.notification === true || window.specialWindow === true,
-                 client: window.clientGeometry === undefined ? null : rect(window.clientGeometry),
-                 buffer: rect(window.bufferGeometry),
-                 frame: rect(window.frameGeometry),
-@@ -1230,6 +1232,10 @@
-             continue
-         # The app's own menus and dialogs are part of what it shows.
-         if other.get("pid") == pid and other.get("ownedPopup") is True:
-+            continue
-+        # Why: Plasma's desktop, panel, OSD and notifications sit above normal
-+        # windows in KWin's stacking order without being a separate window over it.
-+        if other.get("shellSurface") is True and not (str(other.get("captionNormal") or other.get("caption") or "").strip()):
-             continue
-         above = other.get("stackingOrder")
-         frame = finite_rect(other.get("frame"))
-EOF
-
-    # chrome-sandbox needs setuid root, which a store path can never have.
-    # Electron falls back to user namespaces, as it does for every other
-    # prebuilt Electron app.
-    rm -f $out/lib/Orca/chrome-sandbox
-
-    rm -rf $out/lib/Orca/resources/node_modules/@koromix/koffi-linux-*/musl_*
-
-    chmod +x $out/lib/Orca/orca-ide $out/lib/Orca/resources/bin/orca-ide
-
-    cat > "$out/libexec/orca-computer-use.py" <<EOF
-    import os
-    import sys
-    os.execv("$out/libexec/orca-computer-use-python", ["$out/libexec/orca-computer-use-python", *sys.argv[1:]])
+        # Plasma's panel/desktop are above normal windows in KWin's stacking order;
+        # export their shell-surface flags so screenshot occlusion checks ignore them.
+        patch -p1 -d $out/lib/Orca/resources/computer-use-linux <<EOF
+    --- a/runtime.py
+    +++ b/runtime.py
+    @@ -949,6 +949,8 @@
+                     shown: !window.minimized && !window.hidden && !window.deleted && !window.shade
+                         && onCurrentDesktop(window) && onCurrentActivity(window),
+                     ownedPopup: window.popupWindow === true || window.transient === true,
+    +                shellSurface: window.desktopWindow === true || window.dock === true || window.panel === true
+    +                    || window.onScreenDisplay === true || window.notification === true || window.specialWindow === true,
+                     client: window.clientGeometry === undefined ? null : rect(window.clientGeometry),
+                     buffer: rect(window.bufferGeometry),
+                     frame: rect(window.frameGeometry),
+    @@ -1230,6 +1232,10 @@
+                 continue
+             # The app's own menus and dialogs are part of what it shows.
+             if other.get("pid") == pid and other.get("ownedPopup") is True:
+    +            continue
+    +        # Why: Plasma's desktop, panel, OSD and notifications sit above normal
+    +        # windows in KWin's stacking order without being a separate window over it.
+    +        if other.get("shellSurface") is True and not (str(other.get("captionNormal") or other.get("caption") or "").strip()):
+                 continue
+             above = other.get("stackingOrder")
+             frame = finite_rect(other.get("frame"))
     EOF
 
-    runHook postInstall
+        # chrome-sandbox needs setuid root, which a store path can never have.
+        # Electron falls back to user namespaces, as it does for every other
+        # prebuilt Electron app.
+        rm -f $out/lib/Orca/chrome-sandbox
+
+        rm -rf $out/lib/Orca/resources/node_modules/@koromix/koffi-linux-*/musl_*
+
+        chmod +x $out/lib/Orca/orca-ide $out/lib/Orca/resources/bin/orca-ide
+
+        cat > "$out/libexec/orca-computer-use.py" <<EOF
+        import os
+        import sys
+        os.execv("$out/libexec/orca-computer-use-python", ["$out/libexec/orca-computer-use-python", *sys.argv[1:]])
+        EOF
+
+        runHook postInstall
   '';
 
   dontWrapGApps = true;
