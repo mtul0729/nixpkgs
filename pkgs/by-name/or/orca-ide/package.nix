@@ -192,7 +192,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
         # Plasma's panel/desktop are above normal windows in KWin's stacking order;
         # export their shell-surface flags so screenshot occlusion checks ignore them.
-        patch -p1 -d $out/lib/Orca/resources/computer-use-linux <<EOF
+        patch -p1 -d $out/lib/Orca/resources/computer-use-linux <<PATCH_EOF
     --- a/runtime.py
     +++ b/runtime.py
     @@ -949,6 +949,8 @@
@@ -215,7 +215,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
                  continue
              above = other.get("stackingOrder")
              frame = finite_rect(other.get("frame"))
-    EOF
+    PATCH_EOF
 
         # chrome-sandbox needs setuid root, which a store path can never have.
         # Electron falls back to user namespaces, as it does for every other
@@ -226,11 +226,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
         chmod +x $out/lib/Orca/orca-ide $out/lib/Orca/resources/bin/orca-ide
 
-        cat > "$out/libexec/orca-computer-use.py" <<EOF
+        cat > "$out/libexec/orca-computer-use.py" <<PY_EOF
         import os
         import sys
         os.execv("$out/libexec/orca-computer-use-python", ["$out/libexec/orca-computer-use-python", *sys.argv[1:]])
-        EOF
+        PY_EOF
 
         runHook postInstall
   '';
