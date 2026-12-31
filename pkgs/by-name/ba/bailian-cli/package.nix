@@ -13,7 +13,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "bailian-cli";
-  version = "2.32.0";
+  version = "2.33.0";
 
   strictDeps = true;
   __structuredAttrs = true;
@@ -22,7 +22,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     owner = "modelstudioai";
     repo = "cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-J/0t95//hOokRX9CoE1eQlvRP7TJKmAbxHeeaqwK+y4=";
+    hash = "sha256-PDEHMd5HDROUbVz/eFstHuyH6xtu+FSkiRCXjRJ/7uQ=";
   };
 
   pnpmWorkspaces = [ "bailian-cli..." ];
