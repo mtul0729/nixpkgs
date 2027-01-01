@@ -122,6 +122,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     copyDesktopItems
     makeWrapper
     gobject-introspection
+    python3
     wrapGAppsHook3
   ];
 
@@ -245,9 +246,35 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     "libc.musl-aarch64.so.1"
   ];
   postFixup = ''
+    # Fixup-phase autoPatchelf would change agent-browser-linux-x64's sha256
+    # after installPhase, invalidating the orcad template's browserSha256 and
+    # forcing `orca-ide serve` to fall back to Electron. Patch the browser first,
+    # then apply autoPatchelf to the remaining resources, then update both glibc
+    # targets' manifests with the patched digest.
+    browserPath="$out/lib/Orca/resources/agent-browser-linux-x64"
+    browserDigest=""
+    if [[ -f "$browserPath" ]]; then
+      auto-patchelf --no-recurse --paths "$browserPath"
+      browserDigest=$(sha256sum "$browserPath" | cut -d' ' -f1)
+    fi
     autoPatchelf \
       $(find "$out/lib/Orca" -mindepth 1 -maxdepth 1 ! -name resources) \
-      $(find "$out/lib/Orca/resources" -mindepth 1 -maxdepth 1 ! -name orcad-template)
+      $(find "$out/lib/Orca/resources" -mindepth 1 -maxdepth 1 ! -name orcad-template ! -name 'agent-browser-linux-*')
+    if [[ -n "$browserDigest" ]]; then
+      "${lib.getExe python3}" - "$out/lib/Orca/resources/orcad-template/orcad-template.json" "$browserDigest" <<'PY_EOF'
+import json
+import sys
+
+manifest_path, browser_digest = sys.argv[1:]
+with open(manifest_path) as manifest_file:
+    manifest = json.load(manifest_file)
+for target in manifest["targets"].values():
+    if "browserSha256" in target:
+        target["browserSha256"] = browser_digest
+with open(manifest_path, "w") as manifest_file:
+    json.dump(manifest, manifest_file, separators=(",", ":"))
+PY_EOF
+    fi
 
     makeWrapper "${lib.getExe computerUsePython}" "$out/libexec/orca-computer-use-python" \
       "''${gappsWrapperArgs[@]}" \
