@@ -1,24 +1,23 @@
 {
-  stdenv,
   lib,
   fetchFromGitHub,
-  rustPlatform,
+  rustPackages_1_100,
   gitMinimal,
   versionCheckHook,
   nix-update-script,
 }:
-rustPlatform.buildRustPackage (finalAttrs: {
+rustPackages_1_100.rustPlatform.buildRustPackage (finalAttrs: {
   pname = "iwe";
-  version = "0.32.0";
+  version = "0.41.1";
 
   src = fetchFromGitHub {
     owner = "iwe-org";
     repo = "iwe";
     tag = "iwe-v${finalAttrs.version}";
-    hash = "sha256-hmHNNmUBL5SjXNQenFnJY8Ua46uQsRuhjvbgTg7SH2Q=";
+    hash = "sha256-Sq+JUroUZc1lPla1RO93F3yvuUPn0lYNXtiu+VRvHME=";
   };
 
-  cargoHash = "sha256-u6g+oCHlp5nTPb+2srV5a5HZseyF0zl5VvqMo/od9Tg=";
+  cargoHash = "sha256-WfftupABTDoUsYzRdpD7VJ7FGtkqRtDb+LYfiCyJgi0=";
 
   cargoBuildFlags = [
     "--package=iwe"
@@ -28,12 +27,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeCheckInputs = [ gitMinimal ];
   __darwinAllowLocalNetworking = true;
-
-  preCheck = ''
-    substituteInPlace crates/iwe/tests/common.rs --replace-fail \
-      'binary_path.push("target");' \
-      'binary_path.push("target/${stdenv.hostPlatform.rust.rustcTarget}");'
-  '';
 
   nativeInstallCheckInputs = [ versionCheckHook ];
   doInstallCheck = true;
