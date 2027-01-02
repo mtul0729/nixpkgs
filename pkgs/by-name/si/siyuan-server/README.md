@@ -39,3 +39,10 @@ This enables features gated locally by SiYuan's paid/subscriber checks,
 including third-party S3/WebDAV sync. It does not provide official SiYuan
 cloud sync: that service depends on a real cloud account and server-side
 authorization, while this identity intentionally replaces the account state.
+
+`local-host-without-port.patch` makes `util.IsLocalHost` accept local hosts
+without a port, matching `IsLocalHostname` and the WebSocket request helper.
+HTTPS on port 443 omits the port, so `https://siyuan.localhost` previously
+failed SiYuan's local-access check and asked for a lock-screen password.
+The patch is based on `v3.9.1`; drop it once upstream accepts portless local
+hosts in `kernel/util/net.go`.

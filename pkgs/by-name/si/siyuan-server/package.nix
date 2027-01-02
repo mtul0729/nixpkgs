@@ -55,6 +55,7 @@ let
         pandoc_path = lib.getExe pandoc;
       })
       ./unlock-local-features-kernel.patch
+      ./local-host-without-port.patch
     ];
 
     # Set flags and tags as per upstream's Dockerfile.
