@@ -41,18 +41,20 @@ let
   steelix-unwrapped = helix-unwrapped.overrideAttrs (
     finalAttrs: _: {
       pname = "steelix-unwrapped";
-      version = "0-unstable-2026-10-22";
+      version = "0-unstable-2026-12-17";
 
       src = fetchFromGitHub {
-        owner = "mattwparas";
+        # Carries the Chinese input-context and word-boundary changes.
+        # Keep this pin curated instead of following the upstream fork.
+        owner = "mtul0729";
         repo = "helix";
-        rev = "424add100eac9ca258d969b985a8ac370469ec05";
-        hash = "sha256-wBjRHntxoxT+fo85i0rct/NWN/OG/Z6nVky/Efb2gjE=";
+        rev = "e21fea378ca0c3ad64c5591b16d27fe5fd4107ed";
+        hash = "sha256-ViLjal8xmXqSHxBfss/LRHEQO5Bv0C42+OXHBYvXwy4=";
       };
 
       cargoDeps = rustPlatform.fetchCargoVendor {
         inherit (finalAttrs) src pname version;
-        hash = "sha256-h4HkOppmseHzX1gHUGO1XSwrg4uCJ4PjmI/3WsYp2C4=";
+        hash = "sha256-K5e9vn7yinoZgpGqDRFdpWv4tyMDIY6hrd7wY6iTJCc=";
       };
 
       cargoBuildFlags = [
@@ -96,8 +98,8 @@ in
         longDescription = ''
           Steelix is a fork of the Helix editor with Steel (Scheme) scripting support.
         '';
-        homepage = "https://github.com/mattwparas/helix";
-        changelog = "https://github.com/mattwparas/helix/blob/${steelix-unwrapped.src.rev}/CHANGELOG.md";
+        homepage = "https://github.com/mtul0729/helix";
+        changelog = "https://github.com/mtul0729/helix/blob/${steelix-unwrapped.src.rev}/CHANGELOG.md";
         license = lib.licenses.mpl20;
         mainProgram = "hx";
         maintainers = with lib.maintainers; [
@@ -107,10 +109,7 @@ in
       };
 
       passthru = previousAttrs.passthru // {
-        updateScript = [
-          previousAttrs.passthru.updateSh
-          "steelix"
-        ];
+        updateScript = null;
         unwrapped = steelix-unwrapped;
       };
     }
