@@ -1,0 +1,64 @@
+# Baseline: siyuan-note/siyuan v3.9.1 (44355b20959fb68dae34639cb940563c0486c399).
+# util.IsLocalHost rejects a Host header without a port before checking the
+# hostname, although IsLocalHostname and the WebSocket helper already accept
+# localhost and *.localhost. HTTPS on port 443 omits the port, so a reverse
+# proxy at https://siyuan.localhost fails local access without a lock-screen
+# password. Fall back to IsLocalHostname when no port is present.
+# Upstream: no existing issue or PR found on 2027-01-02; remove once
+# kernel/util/net.go accepts portless local hosts.
+
+diff --git a/util/net.go b/util/net.go
+--- a/util/net.go
++++ b/util/net.go
+@@ -101,11 +101,11 @@ func IsLocalHostname(hostname string) bool {
+ }
+ 
+ func IsLocalHost(host string) bool {
+-	if hostname, _, err := net.SplitHostPort(strings.TrimSpace(host)); err != nil {
+-		return false
+-	} else {
++	host = strings.TrimSpace(host)
++	if hostname, _, err := net.SplitHostPort(host); err == nil {
+ 		return IsLocalHostname(hostname)
+ 	}
++	return IsLocalHostname(host)
+ }
+ 
+ // IsTLSRequest 判断这条客户端连接是否使用 TLS。
+diff --git a/util/net_test.go b/util/net_test.go
+--- a/util/net_test.go
++++ b/util/net_test.go
+@@ -346,5 +346,33 @@ func TestSSRFSafeDialContext(t *testing.T) {
+ 				t.Fatalf("dial %q error [%v], want blocked [%v]", test.address, err, test.blocked)
+ 			}
+ 		})
+ 	}
+ }
++
++func TestIsLocalHost(t *testing.T) {
++	tests := []struct {
++		name string
++		host string
++		want bool
++	}{
++		{name: "localhost with port", host: "localhost:6806", want: true},
++		{name: "localhost without port", host: "localhost", want: true},
++		{name: "subdomain without port", host: "siyuan.localhost", want: true},
++		{name: "subdomain with port", host: "siyuan.localhost:6806", want: true},
++		{name: "IPv4 with port", host: "127.0.0.1:6806", want: true},
++		{name: "IPv4 without port", host: "127.0.0.1", want: true},
++		{name: "IPv6 with port", host: "[::1]:6806", want: true},
++		{name: "IPv6 without port", host: "::1", want: true},
++		{name: "remote host", host: "example.com:443", want: false},
++		{name: "fake localhost suffix", host: "siyuan.localhost.example", want: false},
++		{name: "empty host", host: "", want: false},
++	}
++
++	for _, test := range tests {
++		t.Run(test.name, func(t *testing.T) {
++			if got := IsLocalHost(test.host); got != test.want {
++				t.Fatalf("IsLocalHost(%q) = %v, want %v", test.host, got, test.want)
++			}
++		})
++	}
++}

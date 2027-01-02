@@ -1,0 +1,7 @@
+{
+  "version": "3.9.1",
+  "src": "sha256-Njpxo+GdcPRWQ1RHsLyXP/+v9Vpc0wQx5B9HS6DaUV0=",
+  "vendorHash": "sha256-Aa4cecTYesII4xPWWwdLzncQ7Apgjd/0hPUAmnzYa1c=",
+  "pnpmDeps": "sha256-fq7ngvFy5WvecaQz6niEgit3YdOootmOnpWPY6axGW4=",
+  "ocrAssets": "ocr-assets.json"
+}

@@ -1,0 +1,10 @@
+--- a/util/pandoc.go
++++ b/util/pandoc.go
+@@ -120,6 +120,7 @@
+ }
+ 
+ func InitPandoc(customPandocBinPath string) {
++	customPandocBinPath = "@pandoc_path@"
+ 	initPandoc(customPandocBinPath, getPandocVer)
+ }
+ 
